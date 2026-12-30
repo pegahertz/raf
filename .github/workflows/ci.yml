@@ -27,10 +27,10 @@ jobs:
           path: build/_deps
           key: juce-9.0.7-${{ runner.os }}-${{ hashFiles('CMakeLists.txt') }}
 
-      # The compiler version is fixed: a newer one rounds differently, and the plugin would no longer match earlier releases
+      # The compiler and the Windows SDK are fixed: newer ones calculate slightly differently, and the plugin would no longer match earlier releases
       - name: Build the plugin and the tests
         shell: pwsh
-        run: ./build.ps1 -Toolset 14.44 -Build "$env:GITHUB_WORKSPACE/build"
+        run: ./build.ps1 -Toolset 14.44 -Sdk 10.0.22621.0 -Build "$env:GITHUB_WORKSPACE/build"
 
       - name: Headless tests
         shell: pwsh
@@ -104,4 +104,14 @@ jobs:
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'project\(Raf VERSION ([\d.]+)').Groups[1].Value
           if ($env:GITHUB_REF_NAME -notlike "v$version*") { throw "The tag is $env:GITHUB_REF_NAME but CMakeLists.txt says $version" }
           $notes = "SHA-256`n`n``````text`n$(Get-Content release/SHA256SUMS.txt -Raw)``````"
-          gh release create $env:GITHUB_REF_NAME --draft --verify-tag --title "Raf $version" --notes $notes release/Raf-Setup.exe release/Raf-VST3.zip release/SHA256SUMS.txt
+          $files = "release/Raf-Setup.exe", "release/Raf-VST3.zip", "release/SHA256SUMS.txt"
+          # A tag that was moved updates its draft. The files of a published release are never changed
+          $old = gh release list --limit 50 --json tagName,isDraft | ConvertFrom-Json | Where-Object { $_.tagName -eq $env:GITHUB_REF_NAME }
+          if ($LASTEXITCODE) { throw "The releases could not be listed" }
+          if ($old -and -not $old.isDraft) { throw "$env:GITHUB_REF_NAME is already published" }
+          if ($old) {
+            gh release upload $env:GITHUB_REF_NAME $files --clobber
+            if ($LASTEXITCODE) { throw "The files could not be uploaded" }
+            gh release edit $env:GITHUB_REF_NAME --title "Raf $version" --notes $notes
+          }
+          else { gh release create $env:GITHUB_REF_NAME --draft --verify-tag --title "Raf $version" --notes $notes $files }

@@ -2,9 +2,11 @@
 #   .\build.ps1                      plugin and tests
 #   .\build.ps1 -Target Raf_VST3     plugin only
 #   .\build.ps1 -Clean               from scratch
-#   .\build.ps1 -Toolset 14.44       with this version of the compiler. Releases use 14.44: with /fp:fast another version
-#                                    rounds differently, and then some of the bit-exact tests fail
-param([string]$Target = "", [string]$Build = "", [string]$Toolset = "", [switch]$Clean)
+#   .\build.ps1 -Toolset 14.44 -Sdk 10.0.22621.0
+#                                    as the releases are built. Another compiler rounds /fp:fast code differently, and the
+#                                    math functions linked into the plugin come from the Windows SDK: with other versions
+#                                    some sounds differ slightly and some bit-exact tests fail
+param([string]$Target = "", [string]$Build = "", [string]$Toolset = "", [string]$Sdk = "", [switch]$Clean)
 $ErrorActionPreference = "Stop"
 
 # Default folder: outside the source tree if %USERPROFILE%\plugin-dev exists, otherwise .\build
@@ -18,9 +20,11 @@ if (-not $vs) { throw "Visual Studio (or its Build Tools) with the C++ workload 
 # Take the compiler environment into this session
 $env:PATH = "$installer;$env:PATH"      # vcvars looks for vswhere in PATH
 $version = if ($Toolset) { "-vcvars_ver=$Toolset" } else { "" }
-cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" $version >nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item -Path "env:$($matches[1])" -Value $matches[2] } }
+cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" $Sdk $version >nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item -Path "env:$($matches[1])" -Value $matches[2] } }
 
+if (-not $env:VCToolsVersion) { throw "Visual Studio does not have this compiler or Windows SDK (toolset '$Toolset', SDK '$Sdk')" }
 if ($Toolset -and "$env:VCToolsVersion" -notlike "$Toolset*") { throw "The MSVC $Toolset tools are not installed (found: $env:VCToolsVersion)" }
+if ($Sdk -and "$env:WindowsSDKVersion".TrimEnd("\") -ne $Sdk) { throw "The Windows SDK $Sdk is not installed (found: $env:WindowsSDKVersion)" }
 
 # The CMake and Ninja that come with Visual Studio, otherwise those in PATH
 function Find-Tool([string]$bundled, [string]$name) {

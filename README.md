@@ -99,7 +99,7 @@ cmake --build build --config Release --target Raf_VST3 RafTests
 
 The plugin is written to `build\Raf_artefacts\Release\VST3\Raf.vst3`.
 
-`build.ps1` does the same with the CMake and Ninja that come with Visual Studio. Releases are built with `build.ps1 -Toolset 14.44` (Visual Studio 2022): a newer compiler rounds `/fp:fast` code differently, so the plugin works but some bit-exact tests fail. `package.ps1` makes the zip, the installer (if [Inno Setup](https://jrsoftware.org/isinfo.php) is installed) and their checksums.
+`build.ps1` does the same with the CMake and Ninja that come with Visual Studio. Releases are built with `build.ps1 -Toolset 14.44 -Sdk 10.0.22621.0` (Visual Studio 2022): with another compiler or Windows SDK the plugin works, but its calculations round differently and some bit-exact tests can fail. `package.ps1` makes the zip, the installer (if [Inno Setup](https://jrsoftware.org/isinfo.php) is installed) and their checksums.
 
 ### Tests
 

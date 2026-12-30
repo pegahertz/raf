@@ -99,7 +99,7 @@ cmake --build build --config Release --target Raf_VST3 RafTests
 
 Eklenti `build\Raf_artefacts\Release\VST3\Raf.vst3` içine yazılır.
 
-`build.ps1` aynı işi Visual Studio ile gelen CMake ve Ninja ile yapar. Yayınlanan sürümler `build.ps1 -Toolset 14.44` (Visual Studio 2022) ile derlenir: daha yeni bir derleyici `/fp:fast` kodunu farklı yuvarlar, eklenti çalışır ama bit düzeyindeki bazı testler geçmez. `package.ps1` zip'i, kurulum programını ([Inno Setup](https://jrsoftware.org/isinfo.php) kuruluysa) ve denetim değerlerini üretir.
+`build.ps1` aynı işi Visual Studio ile gelen CMake ve Ninja ile yapar. Yayınlanan sürümler `build.ps1 -Toolset 14.44 -Sdk 10.0.22621.0` (Visual Studio 2022) ile derlenir: başka bir derleyici ya da Windows SDK ile eklenti çalışır, ama hesapları farklı yuvarlanır ve bit düzeyindeki bazı testler geçmeyebilir. `package.ps1` zip'i, kurulum programını ([Inno Setup](https://jrsoftware.org/isinfo.php) kuruluysa) ve denetim değerlerini üretir.
 
 ### Testler
 
