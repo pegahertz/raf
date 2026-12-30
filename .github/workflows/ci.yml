@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -27,9 +27,10 @@ jobs:
           path: build/_deps
           key: juce-9.0.7-${{ runner.os }}-${{ hashFiles('CMakeLists.txt') }}
 
+      # The compiler version is fixed: a newer one rounds differently, and the plugin would no longer match earlier releases
       - name: Build the plugin and the tests
         shell: pwsh
-        run: ./build.ps1 -Build "$env:GITHUB_WORKSPACE/build"
+        run: ./build.ps1 -Toolset 14.44 -Build "$env:GITHUB_WORKSPACE/build"
 
       - name: Headless tests
         shell: pwsh

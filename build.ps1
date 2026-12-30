@@ -2,7 +2,9 @@
 #   .\build.ps1                      plugin and tests
 #   .\build.ps1 -Target Raf_VST3     plugin only
 #   .\build.ps1 -Clean               from scratch
-param([string]$Target = "", [string]$Build = "", [switch]$Clean)
+#   .\build.ps1 -Toolset 14.44       with this version of the compiler. Releases use 14.44: with /fp:fast another version
+#                                    rounds differently, and then some of the bit-exact tests fail
+param([string]$Target = "", [string]$Build = "", [string]$Toolset = "", [switch]$Clean)
 $ErrorActionPreference = "Stop"
 
 # Default folder: outside the source tree if %USERPROFILE%\plugin-dev exists, otherwise .\build
@@ -15,7 +17,10 @@ if (-not $vs) { throw "Visual Studio (or its Build Tools) with the C++ workload 
 
 # Take the compiler environment into this session
 $env:PATH = "$installer;$env:PATH"      # vcvars looks for vswhere in PATH
-cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item -Path "env:$($matches[1])" -Value $matches[2] } }
+$version = if ($Toolset) { "-vcvars_ver=$Toolset" } else { "" }
+cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" $version >nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item -Path "env:$($matches[1])" -Value $matches[2] } }
+
+if ($Toolset -and "$env:VCToolsVersion" -notlike "$Toolset*") { throw "The MSVC $Toolset tools are not installed (found: $env:VCToolsVersion)" }
 
 # The CMake and Ninja that come with Visual Studio, otherwise those in PATH
 function Find-Tool([string]$bundled, [string]$name) {
