@@ -44,6 +44,8 @@ These are part of the JUCE modules Raf links to. The complete list with versions
 SheenBidi is licensed under the Apache License, Version 2.0: <https://www.apache.org/licenses/LICENSE-2.0>.
 This software is based in part on the work of the Independent JPEG Group.
 
+VST is a registered trademark of Steinberg Media Technologies GmbH. `docs/assets/vst-compatible.png` is Steinberg's VST Compatible Logo, taken unchanged from the usage guidelines in the VST 3 SDK. It is shown under those guidelines and is not covered by Raf's licence.
+
 ---
 
 # Licence texts

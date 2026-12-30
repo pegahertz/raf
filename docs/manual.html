@@ -33,6 +33,7 @@ li + li { margin-top: 6px; }
 strong { color: var(--ink); font-weight: 700; }
 .sheet .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding: 0; list-style: none; }
 .badges li { margin: 1px; }
+.sheet img.vst { margin-top: 16px; }
 .sheet .win { margin-top: 22px; }
 .sheet .win figcaption { color: var(--ink); }
 .up { display: none; }
@@ -120,8 +121,9 @@ footer a { color: var(--sun); }
 <main>
 <section class="sheet glass">
 <h1>Raf user manual</h1>
-<p>For version 2.5.0. Raf is a modular effect rack for FL Studio on Windows (VST3, 64-bit). Use <kbd>Ctrl+F</kbd> to search this page, and click a picture to see it at full size.</p>
+<p>For version 2.5.0. Raf is a modular effect rack for FL Studio on Windows (VST®3, 64-bit). Use <kbd>Ctrl+F</kbd> to search this page, and click a picture to see it at full size.</p>
 <ul class="badges"><li class="badge leaf">v2.5.0</li><li class="badge">WIN64 · VST3</li><li class="badge">AGPLv3</li><li class="badge">0 ALLOC</li></ul>
+<img class="vst" src="assets/vst-compatible.png" width="504" height="332" alt="VST Compatible">
 <figure class="win glass">
   <figcaption class="bar"><span class="led"></span>RAF_RACK.VST3<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
   <a class="shot" href="assets/raf-dark.png" data-title="RAF_RACK.VST3"><img src="assets/raf-dark.png" width="1920" height="1200" loading="lazy" alt="The whole rack: top bar, eight macros, four lanes with effect cards, modulators"></a>
@@ -479,7 +481,7 @@ footer a { color: var(--sun); }
 
 <footer>
   <div class="dither" aria-hidden="true"></div>
-  <div class="ground"><div class="wrap"><p>Raf 2.5.0 · GNU AGPLv3 · <a href="https://pegahertz.github.io/raf/">pegahertz.github.io/raf</a> · <a href="https://github.com/pegahertz/raf">Source</a></p></div></div>
+  <div class="ground"><div class="wrap"><p>Raf 2.5.0 · GNU AGPLv3 · <a href="https://pegahertz.github.io/raf/">pegahertz.github.io/raf</a> · <a href="https://github.com/pegahertz/raf">Source</a></p><p>VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio is a trademark of Image-Line. Raf is not affiliated with either.</p></div></div>
 </footer>
 
 <script>

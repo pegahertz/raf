@@ -1,6 +1,6 @@
 # Raf
 
-**Modular FX rack for FL Studio.** Windows VST3, 64-bit. Free and open source under the AGPLv3.
+**A complete patch and modulation ecosystem for FL Studio.** Windows VST®3, 64-bit. Free forever, open source under the AGPLv3.
 
 ![Raf, dark theme](docs/assets/raf-dark.png)
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | ![Raf with a light FL Studio theme](docs/assets/raf-light.png) | ![Pro EQ large editor](docs/assets/raf-proeq.png) | ![Spectral FX large editor](docs/assets/raf-spectral.png) |
 
-Raf runs up to seven effect lanes in series, in parallel, split into 3-4 frequency bands or split into Mid and Side. It has 34 built-in modules, loads your own VST3 effects next to them, and lets eight macros and any number of modulators move almost every knob.
+Raf runs up to seven effect lanes in series, in parallel, split into 3-4 frequency bands or split into Mid and Side. It has 34 built-in modules, loads your own VST3 effects next to them, and lets eight macros and up to 24 modulators move almost every knob. 26 of the 34 modules add no latency.
 
 Version 2.5.0 · [Website](https://pegahertz.github.io/raf/) · [Download](https://github.com/pegahertz/raf/releases/latest) · [User manual](https://pegahertz.github.io/raf/manual.html) · [Türkçe](README.tr.md)
 
@@ -19,7 +19,8 @@ Version 2.5.0 · [Website](https://pegahertz.github.io/raf/) · [Download](https
 - **Native automation.** Macros, Dry/Wet, Output and the lane controls are FL parameters. Right-click a knob and FL's own menu (Create automation clip, Link to controller...) is there. 16 Host Params open any other knob to FL.
 - **FL theme sync.** Raf can take its colours from the FL Studio theme in use, or from any `.flstheme` file.
 - **Keyboard.** Space starts and stops FL while Raf has the focus. Ctrl+Z and Ctrl+Y undo and redo in Raf.
-- **Modulation.** LFO with a drawable shape, Envelope, Follower, Step Seq, Pitch Tracker and MIDI. Modulators can modulate each other.
+- **Modulation.** LFO with a drawable shape, Envelope, Follower, Step Seq, Pitch Tracker and MIDI. Targets are the knobs of the modules and of hosted VST3 effects, lane Gain, Pan and Mix, the Multiband split points, Dry/Wet, Output and the modulators themselves.
+- **Low latency.** Measured at 48 kHz: 26 modules add 0 samples, Drive, Filter and Ladder Filter 6 samples, Time Shaper and Time / Tape 40, Limiter 63. Only Spectral FX (43 ms) and the Poly modes of Pitch Shifter (150 ms) are slow; its Classic mode adds nothing. Linear Phase in Pro EQ and Multiband is optional.
 - **Monitoring.** Latency-aligned Delta on every module and on the output, one-shot loudness Match, oscilloscope with correlation meter, X/Y pad for two macros.
 - **Fuse.** A guard at the very end of the chain that is always on: it silences NaN/Inf samples and keeps the output below +18 dBFS. Below +15 dBFS it does not change a single bit.
 
@@ -115,8 +116,14 @@ The plugin is written to `build\Raf_artefacts\Release\VST3\Raf.vst3`.
 - If you change a factory patch, raise `kFactoryVersion` in `Source/PatchLibrary.cpp`.
 - Only FL's `TFruityLoopsMainForm` and `TPluginForm` windows turn Space into play and stop. The hand-over is in `HostKeys` (`Source/ValueBox.cpp`); test it in FL Studio itself if you change it.
 
+## Free forever, and how to support it
+
+Raf is free and stays free: no paid version, no trial, no locked module. Donors get a separate bonus pack as a thank-you, with extra presets for Raf and Sound Design, an FL Studio template. It is not out yet; the link will be on the [website](https://pegahertz.github.io/raf/#support). The pack is not part of this repository and not covered by its licence.
+
 ## Licence
 
 Raf is licensed under the [GNU Affero General Public License v3.0](LICENSE). It uses JUCE under the AGPLv3 as well. The other components are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+<img src="docs/assets/vst-compatible.png" width="96" alt="VST Compatible">
 
 VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio is a trademark of Image-Line. Raf is not affiliated with or endorsed by either of them. "1176" and "LA-2A" are named only to describe the kind of compressor a mode is modelled on.

@@ -1,6 +1,6 @@
 # Raf
 
-**FL Studio için modüler efekt rack'i.** Windows VST3, 64-bit. Ücretsiz ve açık kaynak, AGPLv3 lisanslı.
+**FL Studio için eksiksiz bir patch ve modülasyon ekosistemi.** Windows VST®3, 64-bit. Sonsuza kadar ücretsiz, açık kaynak, AGPLv3 lisanslı.
 
 ![Raf, koyu tema](docs/assets/raf-dark.png)
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | ![Açık renkli FL Studio temasıyla Raf](docs/assets/raf-light.png) | ![Pro EQ büyük düzenleyici](docs/assets/raf-proeq.png) | ![Spectral FX büyük düzenleyici](docs/assets/raf-spectral.png) |
 
-Raf en çok yedi efekt lane'ini seri ya da paralel çalıştırır, sesi 3-4 frekans bandına ya da Mid ve Side'a ayırır. 34 dahili modülü vardır, kendi VST3 efektlerini de yanlarına yükler. Sekiz macro ve istediğin kadar modülatör neredeyse her knob'u hareket ettirebilir.
+Raf en çok yedi efekt lane'ini seri ya da paralel çalıştırır, sesi 3-4 frekans bandına ya da Mid ve Side'a ayırır. 34 dahili modülü vardır, kendi VST3 efektlerini de yanlarına yükler. Sekiz macro ve 24'e kadar modülatör neredeyse her knob'u hareket ettirebilir. 34 modülün 26'sı hiç gecikme eklemez.
 
 Sürüm 2.5.0 · [Web sitesi](https://pegahertz.github.io/raf/) · [İndir](https://github.com/pegahertz/raf/releases/latest) · [Kullanım kılavuzu (İngilizce)](https://pegahertz.github.io/raf/manual.html) · [English](README.md)
 
@@ -19,7 +19,8 @@ Sürüm 2.5.0 · [Web sitesi](https://pegahertz.github.io/raf/) · [İndir](http
 - **FL'in kendi otomasyonu.** Macro'lar, Dry/Wet, Output ve lane kontrolleri FL parametresidir. Knob'a sağ tıklayınca FL'in kendi menüsü (Create automation clip, Link to controller...) gelir. 16 Host Param diğer knob'ları da FL'e açar.
 - **FL temasıyla eşleşme.** Raf renklerini kullandığın FL Studio temasından ya da bir `.flstheme` dosyasından alabilir.
 - **Klavye.** Odak Raf'tayken Space FL'i başlatır ve durdurur. Ctrl+Z ve Ctrl+Y Raf'ta geri alır ve yineler.
-- **Modülasyon.** Şekli çizilebilen LFO, Envelope, Follower, Step Seq, Pitch Tracker ve MIDI. Modülatörler birbirini de sürebilir.
+- **Modülasyon.** Şekli çizilebilen LFO, Envelope, Follower, Step Seq, Pitch Tracker ve MIDI. Hedefler: modüllerin ve yüklenen VST3 efektlerin knob'ları, lane'lerin Gain, Pan ve Mix'i, Multiband bölme noktaları, Dry/Wet, Output ve modülatörlerin kendileri.
+- **Düşük gecikme.** 48 kHz'de ölçüldü: 26 modül 0 sample ekler; Drive, Filter ve Ladder Filter 6, Time Shaper ve Time / Tape 40, Limiter 63 sample. Yalnızca Spectral FX (43 ms) ve Pitch Shifter'ın Poly modları (150 ms) yavaştır; Classic modu gecikmesizdir. Pro EQ ve Multiband'deki Linear Phase isteğe bağlıdır.
 - **Dinleme.** Her modülde ve çıkışta gecikmesi hizalı Delta, tek basışlık ses şiddeti eşitleme (Match), korelasyon göstergeli osiloskop, iki macro için X/Y pad.
 - **Fuse.** Zincirin en sonunda her zaman açık duran koruma: NaN/Inf örnekleri susturur, çıkışı +18 dBFS'in altında tutar. +15 dBFS'in altında tek bir biti bile değiştirmez.
 
@@ -109,8 +110,14 @@ Eklenti `build\Raf_artefacts\Release\VST3\Raf.vst3` içine yazılır.
 
 Kodu değiştirecekler için notlar [İngilizce README'de](README.md#changing-the-code).
 
+## Sonsuza kadar ücretsiz, destek olmak istersen
+
+Raf ücretsizdir ve öyle kalacak: ücretli sürüm, deneme süresi ya da kilitli modül yok. Bağış yapanlara teşekkür olarak ayrı bir bonus paket verilir: Raf için ek presetler ve Sound Design adlı FL Studio template'i. Paket henüz çıkmadı; bağlantısı [web sitesinde](https://pegahertz.github.io/raf/#support) olacak. Paket bu deponun parçası değildir ve deponun lisansına girmez.
+
 ## Lisans
 
 Raf, [GNU Affero General Public License v3.0](LICENSE) ile lisanslıdır. JUCE'yi de AGPLv3 ile kullanır. Diğer bileşenler [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) dosyasındadır.
+
+<img src="docs/assets/vst-compatible.png" width="96" alt="VST Compatible">
 
 VST, Steinberg Media Technologies GmbH'nin tescilli markasıdır. FL Studio, Image-Line'ın markasıdır. Raf'ın ikisiyle de bağı yoktur, onaylarını taşımaz. "1176" ve "LA-2A" adları yalnızca bir modun hangi tür kompresörü örnek aldığını anlatmak için geçer.
