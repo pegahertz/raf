@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raf: a whole FX rack for FL Studio</title>
+<meta name="description" content="Raf is a free, open source VST3 effect rack for FL Studio on Windows: parallel, multiband and Mid/Side lanes, 34 modules, VST3 hosting and modulation.">
+<meta name="theme-color" content="#edf7e8">
+<link rel="canonical" href="https://pegahertz.github.io/raf/">
+<meta property="og:title" content="Raf: a whole FX rack for FL Studio">
+<meta property="og:description" content="Free, open source VST3 effect rack. Windows, AGPLv3.">
+<meta property="og:url" content="https://pegahertz.github.io/raf/">
+<meta property="og:image" content="https://pegahertz.github.io/raf/assets/raf-dark.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%231b2e1e' d='M0 0h8v8h-8z'/%3E%3Cpath fill='%23ffe873' d='M1 1h6v1h-6zM1 3h4v1h-4zM1 5h5v1h-5z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.hero { padding-top: 64px; }
+.pitch { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px 56px; align-items: end; }
+.hero .badge.kicker { margin-bottom: 22px; padding: 5px 10px; font-size: 13px; white-space: normal; }
+h1 { font-size: clamp(38px, 5.5vw, 72px); line-height: 1.02; letter-spacing: -.03em; }
+.lead { font-size: 19px; line-height: 1.55; color: var(--dim); }
+.actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 24px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 34px 0 0; padding: 0; list-style: none; }
+
+.stagebox { margin-top: 26px; }
+.stagebox input { position: absolute; opacity: 0; pointer-events: none; }
+.stagebox .bar { min-height: 48px; }
+.pick { order: 2; display: flex; border: 1px solid var(--deep); background: rgba(255, 255, 255, .7); }
+.pick label { padding: 6px 12px; color: var(--ink); cursor: pointer; }
+.pick label + label { border-left: 1px solid var(--deep); }
+.stagebox .light { display: none; }
+#pick-dark:checked ~ .win label[for="pick-dark"], #pick-light:checked ~ .win label[for="pick-light"] { background: var(--deep); color: #f8f6dc; }
+#pick-dark:focus-visible ~ .win label[for="pick-dark"], #pick-light:focus-visible ~ .win label[for="pick-light"] { outline: 3px solid var(--link); outline-offset: 2px; }
+#pick-light:checked ~ .win .light { display: block; }
+#pick-light:checked ~ .win .dark { display: none; }
+
+section { padding-top: 104px; }
+section > .wrap > h2 { font-size: clamp(30px, 3.6vw, 46px); letter-spacing: -.02em; }
+section > .wrap > h2 + p { margin-top: 14px; max-width: 62ch; color: var(--dim); }
+
+.show { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr); gap: 20px 44px; align-items: center; margin-top: 52px; }
+.show:nth-of-type(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.95fr); }
+.show:nth-of-type(even) .win { order: 2; }
+.show h3 { font-size: 27px; letter-spacing: -.01em; }
+.show p { margin-top: 14px; color: var(--dim); max-width: 48ch; }
+.show ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 36px; }
+.gallery .full { grid-column: 1 / -1; }
+.card .win { height: 100%; }
+.card .text { padding: 18px 20px 22px; }
+.card h3 { font-size: 21px; }
+.card p { margin-top: 8px; color: var(--dim); font-size: 16px; max-width: 74ch; }
+
+.modules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 36px; margin: 24px 0 0; padding: 26px 28px 28px; }
+.modules dt { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.modules dd { margin: 8px 0 0; font: 500 14px/1.75 var(--mono); color: var(--dim); }
+
+.panel { margin-top: 32px; padding: 10px 28px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: 17px 28px 17px 0; }
+tr + tr > * { border-top: 1px solid var(--line); }
+th { width: 30%; font-weight: 700; }
+td { color: var(--dim); }
+td.value { width: 20%; white-space: nowrap; }
+.after { margin-top: 18px; max-width: 74ch; color: var(--dim); }
+
+.two { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 32px; }
+.box { padding: 28px; }
+.box h2, .box h3 { font-size: 24px; }
+.box p { margin-top: 12px; color: var(--dim); }
+.box .button { margin-top: 22px; }
+ol { margin: 0; padding-left: 1.25em; }
+li + li { margin-top: 18px; }
+ol li { color: var(--dim); }
+strong { color: var(--ink); }
+
+footer { margin-top: 88px; }
+footer .ground { background: var(--deep); color: #d9ead3; font-size: 15px; padding: 26px 0 40px; }
+footer a { color: var(--sun); }
+footer a:focus-visible { outline-color: var(--sun); }
+footer p + p { margin-top: 8px; }
+
+@media (max-width: 900px) {
+  .hero { padding-top: 36px; }
+  .hero .badge.kicker { font-size: 12px; }
+  .pitch, .show, .show:nth-of-type(even), .gallery, .two { grid-template-columns: minmax(0, 1fr); }
+  .show:nth-of-type(even) .win { order: 0; }
+  .show { margin-top: 44px; }
+  .show h3 { font-size: 24px; }
+  .lead { font-size: 18px; }
+  .actions { flex-direction: column; }
+  .stagebox .bar { flex-wrap: wrap; }
+  .pick { order: 3; width: 100%; }
+  .pick label { flex: 1; text-align: center; padding: 10px 6px; }
+  section { padding-top: 76px; }
+  .modules { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .panel { padding: 6px 18px; }
+  tr { display: block; padding: 16px 0; }
+  tr + tr { border-top: 1px solid var(--line); }
+  tr + tr > * { border: 0; }
+  th, td, td.value { display: block; width: auto; padding: 0; }
+  td { margin-top: 6px; }
+  .box { padding: 22px 18px; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-down" viewBox="0 0 12 12"><path d="M5 0h2v1h-2zM5 1h2v1h-2zM5 2h2v1h-2zM5 3h2v1h-2zM2 4h1v1h-1zM5 4h2v1h-2zM9 4h1v1h-1zM2 5h2v1h-2zM5 5h2v1h-2zM8 5h2v1h-2zM3 6h6v1h-6zM4 7h4v1h-4zM5 8h2v1h-2zM1 10h10v1h-10zM1 11h10v1h-10z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 12 12"><path d="M1 1h4v1h-4zM7 1h4v1h-4zM0 2h2v1h-2zM4 2h4v1h-4zM10 2h2v1h-2zM0 3h1v1h-1zM5 3h2v1h-2zM11 3h1v1h-1zM0 4h1v1h-1zM5 4h2v1h-2zM11 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM11 5h1v1h-1zM0 6h1v1h-1zM5 6h2v1h-2zM11 6h1v1h-1zM0 7h1v1h-1zM5 7h2v1h-2zM11 7h1v1h-1zM0 8h1v1h-1zM5 8h2v1h-2zM11 8h1v1h-1zM0 9h2v1h-2zM4 9h4v1h-4zM10 9h2v1h-2zM1 10h4v1h-4zM7 10h4v1h-4z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 12 12"><path d="M3 2h1v1h-1zM8 2h1v1h-1zM2 3h2v1h-2zM8 3h2v1h-2zM1 4h2v1h-2zM9 4h2v1h-2zM0 5h2v1h-2zM10 5h2v1h-2zM0 6h2v1h-2zM10 6h2v1h-2zM1 7h2v1h-2zM9 7h2v1h-2zM2 8h2v1h-2zM8 8h2v1h-2zM3 9h1v1h-1zM8 9h1v1h-1z"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 12 12"><path d="M0 0h5v1h-5zM7 0h5v1h-5zM0 1h5v1h-5zM7 1h5v1h-5zM0 2h2v1h-2zM10 2h2v1h-2zM0 3h2v1h-2zM10 3h2v1h-2zM0 4h2v1h-2zM10 4h2v1h-2zM0 7h2v1h-2zM10 7h2v1h-2zM0 8h2v1h-2zM10 8h2v1h-2zM0 9h2v1h-2zM10 9h2v1h-2zM0 10h5v1h-5zM7 10h5v1h-5zM0 11h5v1h-5zM7 11h5v1h-5z"/></symbol>
+</defs></svg>
+
+<nav class="nav glass" aria-label="Main">
+  <a class="name" href="#top">Raf <span class="badge leaf">v<span data-version>2.5.0</span></span></a>
+  <a href="#features">FL Features</a>
+  <a href="#modules">Modules</a>
+  <a href="manual.html">Manual</a>
+  <a href="#install">Download</a>
+  <a data-link="repo" href="#install">GitHub</a>
+</nav>
+
+<main id="top">
+  <div class="wrap hero">
+    <div class="pitch">
+      <div>
+        <p class="badge sun kicker">BUILT FOR FL STUDIO · ZERO PATCHER SPAGHETTI</p>
+        <h1>Not just a VST. A&nbsp;whole FX rack for FL&nbsp;Studio.</h1>
+      </div>
+      <div>
+        <p class="lead">One window with up to seven lanes: parallel, multiband or Mid/Side. It holds 34 built-in modules and your own VST3 effects, opens FL's right-click automation menu on its knobs and takes the colours of your FL theme.</p>
+        <div class="actions">
+          <a class="button main" data-link="download" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download Windows Installer</a>
+          <a class="button" href="manual.html"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>Read Manual</a>
+          <a class="button" data-link="repo" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>Source (AGPLv3)</a>
+        </div>
+      </div>
+    </div>
+    <ul class="facts" aria-label="In short">
+      <li class="badge">Free</li><li class="badge">AGPLv3</li><li class="badge">Windows 64-bit VST3</li><li class="badge">0 Audio-Thread Allocs</li><li class="badge">pluginval Lv.10</li>
+    </ul>
+
+    <div class="stagebox marks">
+      <input type="radio" name="theme" id="pick-dark" checked>
+      <input type="radio" name="theme" id="pick-light">
+      <figure class="win glass">
+        <figcaption class="bar"><span class="led"></span>RAF_RACK.VST3
+          <span class="pick"><label for="pick-dark">Raf Dark</label><label for="pick-light">FL Light Theme</label></span>
+        </figcaption>
+        <a class="shot dark" href="assets/raf-dark.png" data-title="RAF_RACK.VST3"><img src="assets/raf-dark.png" width="1920" height="1200" alt="The whole rack in Raf Dark: four lanes with effect cards, eight macros above and the modulators below"></a>
+        <a class="shot light" href="assets/raf-light.png" data-title="RAF_RACK.VST3 / FL LIGHT"><img src="assets/raf-light.png" width="1920" height="1200" fetchpriority="low" alt="The same rack in the colours of a light FL Studio theme"></a>
+      </figure>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Built for FL Studio</h2>
+      <p>Raf is written for one host and tested in FL Studio 2026.</p>
+
+      <article class="show">
+        <figure class="win glass">
+          <figcaption class="bar"><span class="led"></span>XY_PAD_MODULATION.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+          <a class="shot" href="assets/raf-mod-xy.png" data-title="XY_PAD_MODULATION.VIEW"><img src="assets/raf-mod-xy.png" width="1920" height="1032" loading="lazy" alt="The X/Y pad above the lanes, with a drawn LFO shape, a step sequencer and a pitch tracker below and modulation arcs on the knobs"></a>
+        </figure>
+        <div>
+          <h3>FL native right-click automation, macros and an X/Y pad</h3>
+          <p>Right-click a macro or a lane control and FL's own entries are in the menu: Create automation clip, Link to controller. Sixteen Host Params open every other knob to FL.</p>
+          <p>The X/Y pad moves two macros at once, and FL records both.</p>
+          <ul><li class="badge leaf">8 MACROS</li><li class="badge leaf">16 HOST PARAMS</li><li class="badge leaf">LFO / MSEG</li></ul>
+        </div>
+      </article>
+
+      <article class="show">
+        <figure class="win glass">
+          <figcaption class="bar"><span class="led sun"></span>FL_THEME_SYNC.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+          <a class="shot" href="assets/raf-light.png" data-title="FL_THEME_SYNC.VIEW"><img src="assets/raf-light.png" width="1920" height="1200" loading="lazy" alt="Raf with Sync FL Theme on, following a light FL Studio theme"></a>
+        </figure>
+        <div>
+          <h3>Sync FL Theme: dark or light, automatically</h3>
+          <p>Raf takes the colours of the theme FL Studio is using and follows when you change it. Colours that would be hard to read are made lighter or darker.</p>
+          <p>You can also load any <code>.flstheme</code> file, or stay with Raf Dark.</p>
+        </div>
+      </article>
+
+      <article class="show">
+        <figure class="win glass">
+          <figcaption class="bar"><span class="led"></span>MULTIBAND_4.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+          <a class="shot" href="assets/raf-multiband.png" data-title="MULTIBAND_4.VIEW"><img src="assets/raf-multiband.png" width="1920" height="1200" loading="lazy" alt="Four-band Multiband routing: the orange split lines in the strip on top and one lane for each band"></a>
+        </figure>
+        <div>
+          <h3>Parallel, Multiband and Mid/Side without Patcher spaghetti</h3>
+          <p>Click the sign between two lanes to switch them from series to parallel. Multiband splits the sound into three or four bands; drag the orange lines to move the split points. Mid/Side gives the centre and the sides a lane each.</p>
+          <p>Raf keeps parallel paths aligned in time.</p>
+          <ul><li class="badge leaf">7 LANES</li><li class="badge leaf">MIN / LINEAR PHASE</li></ul>
+        </div>
+      </article>
+
+      <article class="show">
+        <figure class="win glass">
+          <figcaption class="bar"><span class="led"></span>PATCH_BROWSER.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+          <a class="shot" href="assets/raf-patches.png" data-title="PATCH_BROWSER.VIEW"><img src="assets/raf-patches.png" width="1920" height="891" loading="lazy" alt="The Patch Browser with the factory patches, their categories and the Open folder button"></a>
+        </figure>
+        <div>
+          <h3>Host any VST3, and Space and Ctrl+Z just work</h3>
+          <p>Your own 64-bit VST3 effects are in the same list as the built-in modules. They open inside Raf or in their own window, and their knobs can sit on the card. A patch stores them together with the rest of the rack.</p>
+          <p>While you work in Raf, Space still plays and stops FL, and Ctrl+Z undoes in Raf.</p>
+          <ul><li class="badge leaf">24 FACTORY PATCHES</li></ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="modules">
+    <div class="wrap">
+      <h2>Modules and screens</h2>
+      <p>Every picture is the plugin itself with sound running through it. Click one to see it at full size.</p>
+      <div class="gallery">
+        <article class="card">
+          <figure class="win glass">
+            <figcaption class="bar"><span class="led"></span>PRO_EQ_SOLO.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+            <a class="shot" href="assets/raf-proeq.png" data-title="PRO_EQ_SOLO.VIEW"><img src="assets/raf-proeq.png" width="1920" height="891" loading="lazy" alt="Pro EQ in its large editor: a dynamic band is soloed and its range is lit in the spectrum"></a>
+            <div class="text"><h3>Pro EQ</h3><p>Twelve bands with stereo, Mid, Side, left or right per band. A dynamic band moves its gain only when its own region gets loud. Press S to hear one band alone.</p></div>
+          </figure>
+        </article>
+        <article class="card">
+          <figure class="win glass">
+            <figcaption class="bar"><span class="led sun"></span>SPECTRAL_LOCK.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+            <a class="shot" href="assets/raf-spectral.png" data-title="SPECTRAL_LOCK.VIEW"><img src="assets/raf-spectral.png" width="1920" height="891" loading="lazy" alt="Spectral FX in its large editor: a semitone spectrum locked to A minor, with the scale marked on the keys below"></a>
+            <div class="text"><h3>Spectral FX with scale lock</h3><p>Pulls the sound to the notes of a scale or chord and turns the rest down. Freeze, blur, shift, formant and gate work on the same spectrum. It adds 43 ms of latency at 48 kHz.</p></div>
+          </figure>
+        </article>
+        <article class="card">
+          <figure class="win glass">
+            <figcaption class="bar"><span class="led"></span>GRANULATOR_LIVE.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+            <a class="shot" href="assets/raf-granulator.png" data-title="GRANULATOR_LIVE.VIEW"><img src="assets/raf-granulator.png" width="1920" height="891" loading="lazy" alt="Granulator in its large editor: the live waveform with a cloud of grains on it"></a>
+            <div class="text"><h3>Granulator</h3><p>Takes grains from the last four seconds of the live input, or from a sound file you drop on it. Up to 64 grains at once.</p></div>
+          </figure>
+        </article>
+        <article class="card">
+          <figure class="win glass">
+            <figcaption class="bar"><span class="led sun"></span>DYNAMICS_OTT.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+            <a class="shot" href="assets/raf-dynamics.png" data-title="DYNAMICS_OTT.VIEW"><img src="assets/raf-dynamics.png" width="1920" height="891" loading="lazy" alt="FET and Opto compressors, Multiband OTT and Limiter side by side with moving level graphs"></a>
+            <div class="text"><h3>Dynamics and OTT</h3><p>A compressor with Clean, FET and Opto modes, a limiter, a gate, a transient shaper and a multiband OTT whose upward compression does not spike on the first note after silence.</p></div>
+          </figure>
+        </article>
+        <article class="card full">
+          <figure class="win glass">
+            <figcaption class="bar"><span class="led"></span>SCOPE_DELTA_MATCH.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+            <a class="shot" href="assets/raf-scope-delta.png" data-title="SCOPE_DELTA_MATCH.VIEW"><img src="assets/raf-scope-delta.png" width="1920" height="891" loading="lazy" alt="The oscilloscope and correlation meter above the lanes, with Delta, Match and Protect in the top bar"></a>
+            <div class="text"><h3>Oscilloscope, Delta, Match and Fuse</h3><p>The scope locks to the note or to the tempo, and a meter shows how well the sound survives in mono. Delta plays only what the effects changed. Match makes the rack as loud as its input, once, for a fair comparison. Fuse is always on: it silences broken samples and stops the output at +18 dBFS.</p></div>
+          </figure>
+        </article>
+        <article class="card full">
+          <figure class="win glass">
+            <figcaption class="bar"><span class="led sun"></span>COMPACT.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+            <a class="shot" href="assets/raf-compact.png" data-title="COMPACT.VIEW"><img src="assets/raf-compact.png" width="1920" height="576" loading="lazy" alt="The Compact view: a low window that shows one lane at a time as tabs"></a>
+            <div class="text"><h3>Compact view</h3><p>A low window with one lane at a time, for working next to the Playlist or Piano Roll.</p></div>
+          </figure>
+        </article>
+      </div>
+
+      <dl class="modules glass" aria-label="All 34 built-in modules">
+        <div><dt><span class="led"></span>Filter</dt><dd>Filter, Ladder Filter, 3-Band EQ, Pro EQ, Formant Filter, Comb Filter, Resonator, Disperser</dd></div>
+        <div><dt><span class="led sun"></span>Distortion</dt><dd>Drive, Bitcrush, Erosion</dd></div>
+        <div><dt><span class="led"></span>Dynamics</dt><dd>Compressor, Multiband OTT, Limiter, Gate, Transient Shaper, Trance Gate</dd></div>
+        <div><dt><span class="led sun"></span>Modulation and pitch</dt><dd>Chorus, Flanger, Phaser, Pitch Shifter, Frequency Shifter, Ring Mod</dd></div>
+        <div><dt><span class="led"></span>Time</dt><dd>Delay, Reverb, Granulator, Time / Tape, Time Shaper, Spectral FX, Stutter, Reverser, Tape Stop</dd></div>
+        <div><dt><span class="led sun"></span>Utility</dt><dd>Gain, Stereo</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="numbers">
+    <div class="wrap">
+      <h2>What is tested, and how</h2>
+      <div class="panel glass">
+      <table>
+        <tr><th scope="row">Memory allocated on the audio thread</th><td class="value"><span class="badge leaf">0 ALLOC</span></td><td>Counted while every module runs with fast modulation, extreme gain and broken input.</td></tr>
+        <tr><th scope="row">pluginval</th><td class="value"><span class="badge leaf">LEVEL 10</span></td><td>The strictest level of the public VST3 validator.</td></tr>
+        <tr><th scope="row">Older projects</th><td class="value"><span class="badge leaf">0.000000</span></td><td>Largest sample difference between the release that saved a project and the current one, for every version since 1.0.0.</td></tr>
+        <tr><th scope="row">Platform</th><td class="value"><span class="badge">WIN64 · VST3</span></td><td>No macOS, Linux, VST2 or AAX version.</td></tr>
+        <tr><th scope="row">Licence</th><td class="value"><span class="badge">AGPLv3</span></td><td>The complete source, the tests and the build scripts are public.</td></tr>
+      </table>
+      </div>
+      <p class="after">Some modules add latency, which FL Studio compensates: 150 ms for polyphonic pitch shifting, 43 ms for Spectral FX. The README lists the method and the known limits of each module.</p>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Download and install</h2>
+      <div class="two">
+        <div class="box glass">
+          <ol>
+            <li><strong>Close FL Studio and run the installer.</strong> It copies one plugin to <code>C:\Program Files\Common Files\VST3</code>.</li>
+            <li><strong>Windows will show a warning.</strong> The installer is not code-signed, so SmartScreen calls the publisher unknown. Choose <strong>More info &gt; Run anyway</strong>. To check the file first, compare its SHA&#8209;256 with <code>SHA256SUMS.txt</code> on the release page:
+              <pre>Get-FileHash .\Raf-Setup.exe -Algorithm SHA256</pre></li>
+            <li><strong>Let FL find it.</strong> Options &gt; Manage plugins &gt; Find installed plugins.</li>
+          </ol>
+        </div>
+        <div class="box glass">
+          <h3>Raf 2.5.0</h3>
+          <p>Windows 10 or 11, 64-bit. The release page has the installer, a zip without an installer and the checksums.</p>
+          <a class="button main" data-link="download" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download</a>
+          <p>The <a href="manual.html">manual</a> covers the first steps.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="support">
+    <div class="wrap">
+      <div class="marks">
+        <div class="box glass">
+          <h2>Support &amp; Bonus Preset Pack</h2>
+          <p><strong>Raf is free and complete, under the AGPLv3.</strong> There is no paid version and nothing in the plugin is locked. If you want to support the work, there is a separate pack of extra presets.</p>
+          <p>To install it, click the patch name in Raf, choose <strong>Open folder</strong>, and copy the <code>.rafpatch</code> files into <code>User</code>.</p>
+          <a class="button" data-link="bonus" href="#support">Get the preset pack</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="dither" aria-hidden="true"></div>
+  <div class="ground">
+    <div class="wrap">
+      <p>Raf 2.5.0 · GNU AGPLv3 · <a href="manual.html">Manual</a> · <a data-link="repo" href="#install">Source</a></p>
+      <p>VST is a trademark of Steinberg Media Technologies GmbH. FL Studio is a trademark of Image-Line. Raf is not affiliated with either.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+// The only addresses to edit.
+const LINKS = {
+  repo: "https://github.com/pegahertz/raf",
+  download: "https://github.com/pegahertz/raf/releases/latest",
+  bonus: "#"     // the extra preset pack. "#": shown as not available yet
+};
+
+for (const a of document.querySelectorAll("[data-link]")) {
+  const to = LINKS[a.dataset.link];
+  if (to !== "#") a.href = to;
+  else { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); a.textContent = "The preset pack is not out yet"; }
+}
+</script>
+<script src="assets/site.js"></script>
+</body>
+</html>

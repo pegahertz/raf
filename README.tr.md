@@ -1,0 +1,116 @@
+# Raf
+
+**FL Studio için modüler efekt rack'i.** Windows VST3, 64-bit. Ücretsiz ve açık kaynak, AGPLv3 lisanslı.
+
+![Raf, koyu tema](docs/assets/raf-dark.png)
+
+| Açık renkli FL teması | Pro EQ, büyük düzenleyici | Gam kilitli Spectral FX |
+|---|---|---|
+| ![Açık renkli FL Studio temasıyla Raf](docs/assets/raf-light.png) | ![Pro EQ büyük düzenleyici](docs/assets/raf-proeq.png) | ![Spectral FX büyük düzenleyici](docs/assets/raf-spectral.png) |
+
+Raf en çok yedi efekt lane'ini seri ya da paralel çalıştırır, sesi 3-4 frekans bandına ya da Mid ve Side'a ayırır. 34 dahili modülü vardır, kendi VST3 efektlerini de yanlarına yükler. Sekiz macro ve istediğin kadar modülatör neredeyse her knob'u hareket ettirebilir.
+
+Sürüm 2.5.0 · [Web sitesi](https://pegahertz.github.io/raf/) · [İndir](https://github.com/pegahertz/raf/releases/latest) · [Kullanım kılavuzu (İngilizce)](https://pegahertz.github.io/raf/manual.html) · [English](README.md)
+
+## FL Studio'da ne yapar
+
+- **Yönlendirme.** Seri ya da paralel lane'ler, 3-4 bantlı Multiband (minimum ya da doğrusal fazlı), Mid/Side. Paralel yolların gecikmesi hizalanır.
+- **Kendi VST3 efektlerin rack'in içinde.** Raf'ın penceresinde ya da ayrı pencerede açılırlar, knob'ları karta alınabilir. Açılışta plugin taraması yapılmaz: bir plugin ancak sen seçince yüklenir.
+- **FL'in kendi otomasyonu.** Macro'lar, Dry/Wet, Output ve lane kontrolleri FL parametresidir. Knob'a sağ tıklayınca FL'in kendi menüsü (Create automation clip, Link to controller...) gelir. 16 Host Param diğer knob'ları da FL'e açar.
+- **FL temasıyla eşleşme.** Raf renklerini kullandığın FL Studio temasından ya da bir `.flstheme` dosyasından alabilir.
+- **Klavye.** Odak Raf'tayken Space FL'i başlatır ve durdurur. Ctrl+Z ve Ctrl+Y Raf'ta geri alır ve yineler.
+- **Modülasyon.** Şekli çizilebilen LFO, Envelope, Follower, Step Seq, Pitch Tracker ve MIDI. Modülatörler birbirini de sürebilir.
+- **Dinleme.** Her modülde ve çıkışta gecikmesi hizalı Delta, tek basışlık ses şiddeti eşitleme (Match), korelasyon göstergeli osiloskop, iki macro için X/Y pad.
+- **Fuse.** Zincirin en sonunda her zaman açık duran koruma: NaN/Inf örnekleri susturur, çıkışı +18 dBFS'in altında tutar. +15 dBFS'in altında tek bir biti bile değiştirmez.
+
+## Kurulum
+
+Raf, Windows 11'de FL Studio 2026 ile denendi. macOS, Linux ve VST2 sürümü yoktur.
+
+**Kurulum programı**
+
+1. FL Studio'yu kapat, `Raf-Setup.exe` dosyasını çalıştır. `Raf.vst3`'ü `C:\Program Files\Common Files\VST3` içine kopyalar.
+2. Kurulum programının dijital imzası yok, bu yüzden Windows SmartScreen bilinmeyen yayıncı uyarısı verir. **Ek bilgi > Yine de çalıştır** seçeneğini kullan. Önce dosyayı denetlemek istersen SHA-256 değerini sürüm sayfasındaki `SHA256SUMS.txt` ile karşılaştır:
+
+   ```powershell
+   Get-FileHash .\Raf-Setup.exe -Algorithm SHA256
+   ```
+
+3. FL Studio'da **Options > Manage plugins > Find installed plugins**. Raf efektlerin arasında görünür.
+
+**Kurulumsuz**
+
+`Raf-VST3.zip`'i aç. `Raf.vst3` klasörünün tamamını `C:\Program Files\Common Files\VST3` içine kopyala ya da aynı işi yapan `install.ps1`'i çalıştır (yönetici onayı ister).
+
+Kaldırmak için Windows Ayarları'ndan sil ya da `Raf.vst3` klasörünü kaldır. Patch'lerin `%APPDATA%\Raf` içinde kalır.
+
+## Patch'ler
+
+Raf 24 hazır patch ve boş bir Init ile gelir.
+
+Patch ya da indirdiğin bir paketi eklemek için patch adına (**Patch Browser**), sonra **Open folder**'a tıkla ve `.rafpatch` dosyalarını `User` içine kopyala. Alt klasörler de okunur. Listede görünen kategori klasörden değil, patch'in içinden gelir. `.rafpatch` düz XML'dir ve rack'in tamamını taşır.
+
+## Modüller ve nasıl çalıştıkları
+
+| Modül | Yöntem | Oversampling / aliasing önleme | Bilinen sınır |
+|---|---|---|---|
+| Filter | SVF 12-24 dB, ZDF ladder, 3 bantlı formant; önünde tanh drive | Drive: 2x, render'da 4x, ADAA | Ladder tipi 1x'te doyar; yüksek drive için Ladder Filter'ı kullan |
+| Ladder Filter | 4 kutuplu ZDF ladder, geri beslemede tanh | Filtrenin tamamı 2x, render'da 4x | +24 dB drive üstünde canlıda aliasing duyulabilir |
+| 3-Band EQ | SVF shelf, bell, shelf | Gerekmez (doğrusal) | Nyquist yakınında eğri daralır |
+| Pro EQ | 12 bant. Vicanek analog eşlemeli biquad; Linear Phase'de bölmeli FFT konvolüsyon | Gerekmez (doğrusal) | 18 kHz'de analog eğriden en çok 0.9 dB sapar. Linear Phase kick'lerde ön çınlama yapabilir, 32 / 53 / 96 ms gecikir |
+| Formant Filter | 5 ünlü arasında gezen 4 paralel band-pass | Gerekmez | Sabit ünlü tablosu, ses yolu modeli değil |
+| Comb Filter | Kübik okuma, sönümlü geri besleme | Tavan olarak 1x tanh | Yalnızca çok yüksek seviyede doyar |
+| Resonator | 4 akortlu gecikme hattı (Karplus-Strong türü) | Gerekmez | Çok yüksek notalarda kübik okuma tizi kısar |
+| Disperser | 4-32 seri 2. derece all-pass | Gerekmez | |
+| Drive | 9 eğri, 1-3 kademe, tilt, DC blocker | 1x / 2x / 4x / Auto, polyphase IIR | ADAA yok. Hard, +24 dB, 2x: katlanan bileşenler -19 dB |
+| Bitcrush | Sample-hold ve kuantalama | Yok | Aliasing efektin kendisidir |
+| Erosion | 1 ms'den kısa bir gecikmenin sinüs, gürültü ya da stereo gürültüyle ses hızında modülasyonu | Yok | Kübik okuma 6 kHz'in üstünü biraz yumuşatır |
+| Compressor | Clean: ileri beslemeli VCA. FET: 1176 tarzı geri beslemeli dedektör, en hızlı attack 20 µs. Opto: LA-2A tarzı RMS dedektör, iki kademeli release. SC HPF 24 dB/oct | Yok (1x) | Devreyi değil davranışı modeller. Look-ahead yok |
+| Multiband OTT | 3 bant LR4, yukarı ve aşağı sıkıştırma | Yok (1x) | Oranlar sabit |
+| Limiter | 63 sample look-ahead, kayan minimum ve ortalama | Yok | Sample tepesini sınırlar; true peak için Protect > TP Limit |
+| Gate | Histerezisli ve hold'lu tepe kapısı | Yok | Look-ahead yok |
+| Transient Shaper | Hızlı ve yavaş zarfın farkı | Yok | Look-ahead yok |
+| Trance Gate | Tempoya kilitli 16 adım | Gerekmez | |
+| Chorus / Flanger / Phaser | 3 ses / kübik okuma / 2-12 kademe 1. derece all-pass | Flanger ve Phaser geri beslemesinde 1x tanh | Geri besleme yüksekken biraz doyar |
+| Pitch Shifter, Poly | Faz kilitli STFT (signalsmith-stretch) | Gerekmez | 150 ms gecikir, FL'e bildirilir. Sert vuruşlar biraz yayılır |
+| Pitch Shifter, Classic | Üst üste binen iki okuma kafası, gecikmesiz | Yukarı kaydırırken 8. derece low-pass | Akorlar ve kısa grain'ler titrer |
+| Frequency Shifter | IIR Hilbert çifti, tek yan bant | Yok | Nyquist'i aşan tizler geri katlanır |
+| Ring Mod | Sinüs, üçgen, kare ya da sidechain | Kare: polyBLEP | Nyquist'i aşan yan bantlar geri katlanır |
+| Delay | Stereo, ping-pong, tape; ters okuma | 1x tanh | Yüksek seviyede tekrarlar doyar |
+| Reverb | 8 hatlı FDN, Hadamard matrisi | Gerekmez | Size oynarken perde kayar |
+| Granulator | En çok 64 tane, canlı giriş ya da ses dosyası | Yukarı perdede bant sınırlı sinc | Çok yoğun ve tiz bulutta canlıda daha hafif çekirdek kullanılır, render'da asla |
+| Spectral FX | 2048 noktalı STFT: freeze, blur, shift, formant, gate; 13 gam ve akora kilit | Gerekmez | 2047 sample gecikme. Vuruşlar yayılır |
+| Time Shaper | Bir okuma kafasını ve seviyeyi süren iki çizim, ölçüye kilitli | Bant sınırlı sinc | 40 sample gecikme, en çok 4 bar |
+| Time / Tape | Değişken hızlı okuma kafası | Bant sınırlı sinc | 40 sample gecikme |
+| Stutter / Reverser / Tape Stop | Tempolu tekrar / ters dilimler / yavaşlayan okuma kafası | Yok | Doğrusal okuma; Tape Stop dururken biraz tiz kaybeder |
+| Gain / Stereo | Kazanç, pan, faz çevirme / genişlik, Mid ve Side seviyesi, Haas, bas mono | Gerekmez | |
+
+Gecikme FL Studio'ya bildirilir ve orada telafi edilir. Bildirilen değer bütün lane'lerin toplamıdır; yönlendirmeyi değiştirmek bu yüzden şarkıyı kaydırmaz. Birden çok paralel lane'de gecikme varsa değer gerekenden yüksek olur.
+
+## Kaynaktan derleme
+
+Windows, "Desktop development with C++" bileşeniyle Visual Studio 2022 ya da yenisi ve CMake 3.22 ya da yenisi gerekir. JUCE 9.0.7 ilk yapılandırmada indirilir; elindeki kopyayı kullanmak için `-DJUCE_DIR_PATH=<klasör>` ver.
+
+```powershell
+cmake -S . -B build -A x64
+cmake --build build --config Release --target Raf_VST3 RafTests
+```
+
+Eklenti `build\Raf_artefacts\Release\VST3\Raf.vst3` içine yazılır.
+
+`build.ps1` aynı işi Visual Studio ile gelen CMake ve Ninja ile yapar. `package.ps1` zip'i, kurulum programını ([Inno Setup](https://jrsoftware.org/isinfo.php) kuruluysa) ve denetim değerlerini üretir.
+
+### Testler
+
+`RafTests.exe <bölüm>` tek bir bölümü, `test.ps1` hepsini, `test.ps1 -Ci` masaüstü ve başka plugin istemeyenleri çalıştırır. CI sonuncusunu kullanır.
+
+- `compat <eski Raf.vst3>` eski bir sürümün kaydettiği projeleri açar ve sesi örnek örnek karşılaştırır. 1.0.0'dan beri her sürümde fark 0.000000 olmalıdır.
+- `blowup` bütün modülleri aşırı kazançta NaN, Inf ve +100 dB girişle çalıştırır, ses iş parçacığındaki bellek ayırmalarını sayar.
+
+Kodu değiştirecekler için notlar [İngilizce README'de](README.md#changing-the-code).
+
+## Lisans
+
+Raf, [GNU Affero General Public License v3.0](LICENSE) ile lisanslıdır. JUCE'yi de AGPLv3 ile kullanır. Diğer bileşenler [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) dosyasındadır.
+
+VST, Steinberg Media Technologies GmbH'nin tescilli markasıdır. FL Studio, Image-Line'ın markasıdır. Raf'ın ikisiyle de bağı yoktur, onaylarını taşımaz. "1176" ve "LA-2A" adları yalnızca bir modun hangi tür kompresörü örnek aldığını anlatmak için geçer.

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raf user manual</title>
+<meta name="description" content="User manual for Raf, a modular FX rack for FL Studio: setup, routing, modulation, modules, monitoring, patches and shortcuts.">
+<meta name="theme-color" content="#edf7e8">
+<link rel="canonical" href="https://pegahertz.github.io/raf/manual.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%231b2e1e' d='M0 0h8v8h-8z'/%3E%3Cpath fill='%23ffe873' d='M1 1h6v1h-6zM1 3h4v1h-4zM1 5h5v1h-5z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+body { font-size: 16px; line-height: 1.65; }
+.page { display: grid; grid-template-columns: 262px minmax(0, 1fr); gap: 28px; max-width: 1288px; margin: 24px auto 0; padding: 0 24px; }
+.toc { position: sticky; top: 88px; align-self: start; max-height: calc(100vh - 112px); overflow-y: auto; scrollbar-width: thin; padding: 18px 18px 20px; font-size: 15px; line-height: 1.4; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc a { display: block; padding: 5px 8px; color: var(--dim); text-decoration: none; }
+.toc a:hover { color: var(--ink); background: rgba(255, 255, 255, .6); }
+.toc a[aria-current] { color: var(--ink); background: var(--sun); box-shadow: 0 0 0 1px var(--deep); }
+.toc > ol > li > a { font-weight: 700; color: var(--ink); }
+.toc > ol > li + li { margin-top: 8px; }
+.toc ol ol a { padding: 3px 8px 3px 20px; font-size: 14px; }
+
+main { min-width: 0; }
+.sheet { padding: 32px 40px 44px; }
+.sheet + .sheet { margin-top: 28px; }
+h1 { font-size: clamp(34px, 4.4vw, 52px); letter-spacing: -.03em; }
+h2 { font-size: 32px; letter-spacing: -.02em; }
+h3 { font-size: 20px; margin-top: 38px; }
+.sheet p, .sheet ul, .sheet ol { margin: 12px 0 0; max-width: 74ch; color: var(--dim); }
+.sheet ul, .sheet ol { padding-left: 1.25em; }
+li + li { margin-top: 6px; }
+strong { color: var(--ink); font-weight: 700; }
+.sheet .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding: 0; list-style: none; }
+.badges li { margin: 1px; }
+.sheet .win { margin-top: 22px; }
+.sheet .win figcaption { color: var(--ink); }
+.up { display: none; }
+
+.scroll { overflow-x: auto; margin-top: 18px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+.wide { min-width: 640px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 20px 10px 0; border-bottom: 1px solid var(--line); }
+td { color: var(--dim); }
+tbody th { font-weight: 700; width: 24%; }
+thead th { color: var(--dim); font: 500 12px/1.5 var(--mono); text-transform: uppercase; border-bottom-color: rgba(30, 50, 32, .4); }
+.keys tbody th { font-weight: 500; width: 38%; }
+
+footer { margin-top: 64px; }
+footer .ground { background: var(--deep); color: #d9ead3; font-size: 15px; padding: 26px 0 40px; }
+footer a { color: var(--sun); }
+
+@media (max-width: 900px) {
+  .page { display: block; padding: 0 10px; margin-top: 14px; }
+  .toc { position: static; max-height: none; margin-bottom: 16px; }
+  .toc ol ol { display: none; }
+  .toc a { padding: 8px; }
+  .toc > ol > li + li { margin-top: 0; }
+  .sheet { padding: 24px 18px 30px; }
+  h2 { font-size: 27px; }
+  .up { display: block; position: fixed; right: 14px; bottom: 14px; z-index: 4; padding: 9px 14px; border: 2px solid var(--deep); background: var(--sun); color: var(--ink); font: 500 13px/1.3 var(--mono); text-decoration: none; box-shadow: 3px 3px 0 var(--deep); }
+  .wide { min-width: 0; }
+  thead { display: none; }
+  tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  tbody th, .keys tbody th, td { display: block; width: auto; padding: 0; border: 0; }
+  td { margin-top: 4px; }
+  td:empty { display: none; }
+}
+@media print {
+  body, html { background: #fff; color: #000; font-size: 11pt; }
+  body::before, body::after, .nav, .toc, .up, footer .dither, .win .bar { display: none; }
+  .page { display: block; padding: 0; margin: 0; max-width: none; }
+  .glass { border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sheet { padding: 0; }
+  .sheet + .sheet { margin-top: 24pt; }
+  h2, h3 { break-after: avoid; }
+  .sheet .win { max-width: 150mm; break-inside: avoid; }
+  tr, pre { break-inside: avoid; }
+  .sheet p, .sheet ul, .sheet ol, td, thead th, strong { color: #000; }
+  footer { margin-top: 24pt; }
+  footer .ground { background: none; color: #000; padding: 0; }
+  footer a, .sheet a { color: #000; }
+}
+</style>
+</head>
+<body id="top">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-zoom" viewBox="0 0 12 12"><path d="M0 0h5v1h-5zM7 0h5v1h-5zM0 1h5v1h-5zM7 1h5v1h-5zM0 2h2v1h-2zM10 2h2v1h-2zM0 3h2v1h-2zM10 3h2v1h-2zM0 4h2v1h-2zM10 4h2v1h-2zM0 7h2v1h-2zM10 7h2v1h-2zM0 8h2v1h-2zM10 8h2v1h-2zM0 9h2v1h-2zM10 9h2v1h-2zM0 10h5v1h-5zM7 10h5v1h-5zM0 11h5v1h-5zM7 11h5v1h-5z"/></symbol>
+</defs></svg>
+
+<nav class="nav glass" aria-label="Main">
+  <a class="name" href="index.html">Raf <span class="badge leaf">v<span data-version>2.5.0</span></span></a>
+  <a href="index.html#features">FL Features</a>
+  <a href="index.html#modules">Modules</a>
+  <a href="manual.html" aria-current="page">Manual</a>
+  <a href="index.html#install">Download</a>
+  <a href="https://github.com/pegahertz/raf">GitHub</a>
+</nav>
+
+<div class="page">
+
+<nav class="toc glass" id="contents" aria-label="Contents">
+  <ol>
+    <li><a href="#start">1. Getting started</a>
+      <ol><li><a href="#install">Installation</a></li><li><a href="#window">The window</a></li><li><a href="#automation">FL automation</a></li><li><a href="#theme">Theme</a></li><li><a href="#keyboard">Space and Ctrl+Z</a></li></ol></li>
+    <li><a href="#routing">2. Signal flow and routing</a>
+      <ol><li><a href="#lanes">Lanes</a></li><li><a href="#multiband">Multiband</a></li><li><a href="#midside">Mid/Side</a></li><li><a href="#hosting">Hosting VST3 effects</a></li><li><a href="#latency">Latency</a></li><li><a href="#sidechain">Sidechain</a></li></ol></li>
+    <li><a href="#modulation">3. Modulation</a>
+      <ol><li><a href="#connect">Connecting</a></li><li><a href="#macros">Macros and X/Y pad</a></li><li><a href="#modulators">Modulators</a></li><li><a href="#cross">Cross-modulation</a></li></ol></li>
+    <li><a href="#modules">4. Modules</a>
+      <ol><li><a href="#card">The card</a></li><li><a href="#filter">Filter</a></li><li><a href="#distortion">Distortion</a></li><li><a href="#dynamics">Dynamics</a></li><li><a href="#movement">Modulation and pitch</a></li><li><a href="#time">Time</a></li><li><a href="#utility">Utility</a></li></ol></li>
+    <li><a href="#master">5. Master and safety</a></li>
+    <li><a href="#patches">6. Patches and packs</a>
+      <ol><li><a href="#packs">Installing a pack</a></li></ol></li>
+    <li><a href="#shortcuts">7. Shortcuts</a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="sheet glass">
+<h1>Raf user manual</h1>
+<p>For version 2.5.0. Raf is a modular effect rack for FL Studio on Windows (VST3, 64-bit). Use <kbd>Ctrl+F</kbd> to search this page, and click a picture to see it at full size.</p>
+<ul class="badges"><li class="badge leaf">v2.5.0</li><li class="badge">WIN64 · VST3</li><li class="badge">AGPLv3</li><li class="badge">0 ALLOC</li></ul>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led"></span>RAF_RACK.VST3<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-dark.png" data-title="RAF_RACK.VST3"><img src="assets/raf-dark.png" width="1920" height="1200" loading="lazy" alt="The whole rack: top bar, eight macros, four lanes with effect cards, modulators"></a>
+</figure>
+</section>
+
+<!-- 1 -->
+<section class="sheet glass">
+<h2 id="start">1. Getting started</h2>
+
+<h3 id="install">Installation</h3>
+<ol>
+  <li>Close FL Studio and run <code>Raf-Setup.exe</code>. It copies <code>Raf.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>.</li>
+  <li>The installer is not code-signed, so Windows SmartScreen warns about an unknown publisher. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. You can compare the file's SHA-256 with <code>SHA256SUMS.txt</code> on the release page first.</li>
+  <li>In FL Studio open <strong>Options &gt; Manage plugins</strong> and click <strong>Find installed plugins</strong>.</li>
+  <li>Add <strong>Raf</strong> to an effect slot in the Mixer.</li>
+</ol>
+<p>From the zip: run <code>install.ps1</code>, or copy the whole <code>Raf.vst3</code> folder to the folder above yourself.</p>
+
+<h3 id="window">The window</h3>
+<p>From top to bottom: the top bar with patches, routing mode, views and master controls; the eight macros; the lanes with their effects; the modulators.</p>
+<ul>
+  <li><strong>+ FX</strong> in a lane opens the effect list. Built-in modules and installed VST3 effects are in the same list. Type to search.</li>
+  <li>Drag a card by its title to move it, also to another lane. Hold <kbd>Ctrl</kbd> while dropping to copy it. Click the title once to fold the card.</li>
+  <li><strong>+ Lane</strong> adds a lane, up to seven. The <strong>x</strong> on the last empty lane removes it.</li>
+  <li><strong>Full / Compact</strong>: Compact is a low panel that shows one lane at a time as tabs. Each view remembers its own size.</li>
+  <li><strong>A / B</strong> hold two versions of the rack. B starts as a copy of A. <strong>A&gt;B</strong> copies the open side to the other. Each side has its own undo history, and both are saved in the FL project.</li>
+</ul>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led sun"></span>COMPACT.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-compact.png" data-title="COMPACT.VIEW"><img src="assets/raf-compact.png" width="1920" height="576" loading="lazy" alt="The Compact view with one lane shown and the others as tabs"></a>
+</figure>
+
+<h3 id="automation">FL automation</h3>
+<p>These are ordinary FL parameters: Macros 1-8, Dry/Wet, Output, and Gain, Pan, Mix, Mute and Bypass of every lane. Right-click one and FL's own entries (Create automation clip, Link to controller and so on) are in the menu under <strong>FL Studio</strong>.</p>
+<p>Every other knob can use one of 16 <strong>Host Params</strong>:</p>
+<ul>
+  <li><strong>Right-click &gt; Automate and open FL Studio menu...</strong> assigns a free Host Param and opens FL's menu for it.</li>
+  <li><strong>Right-click &gt; Automate in FL (Host Param)</strong> only assigns it. A small label such as <code>H1</code> on the knob shows the slot.</li>
+  <li>If FL's entries are missing, choose <strong>Set as last tweaked</strong> and then in FL <strong>Tools &gt; Last tweaked &gt; Create automation clip</strong>.</li>
+</ul>
+<p>Knobs that come as a pair, such as Rate in Hz and Rate in note values, share one Host Param. It drives the one that Sync makes visible.</p>
+
+<h3 id="theme">Theme</h3>
+<p>The button at the far right of the top bar offers <strong>Raf Dark</strong>, <strong>Sync FL Theme</strong> and <strong>Load .flstheme...</strong>. Sync FL Theme takes the colours of the theme FL Studio is using and follows it when you change it. Colours that would be hard to read are made lighter or darker. The choice applies to all Raf windows.</p>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led sun"></span>FL_THEME_SYNC.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-light.png" data-title="FL_THEME_SYNC.VIEW"><img src="assets/raf-light.png" width="1920" height="1200" loading="lazy" alt="Raf in the colours of a light FL Studio theme"></a>
+</figure>
+
+<h3 id="keyboard">Space and Ctrl+Z</h3>
+<p>After you click in Raf, <kbd>Space</kbd> still starts and stops FL Studio, while <kbd>Ctrl+Z</kbd> and <kbd>Ctrl+Y</kbd> undo and redo in Raf. In a text field or value box all keys go to that field. Click the Piano Roll, Playlist or Mixer and the keyboard belongs to FL again.</p>
+</section>
+
+<!-- 2 -->
+<section class="sheet glass">
+<h2 id="routing">2. Signal flow and routing</h2>
+<pre>input &gt; lanes &gt; Dry/Wet &gt; Output &gt; Protect (optional) &gt; Fuse &gt; FL Studio</pre>
+
+<h3 id="lanes">Lanes</h3>
+<p>Click the sign between two lanes to change how they are connected: an arrow means serial, two bars mean parallel. Parallel lanes receive the same input and are summed.</p>
+<p>Each lane has Gain, Pan, Mix, solo (S), mute (M) and a power button. Mix blends the lane's effects with its input. A lane that is switched off passes its input through and uses no CPU.</p>
+
+<h3 id="multiband">Multiband</h3>
+<p>Choose <strong>Multiband</strong> in the top bar. The first three or four lanes each process one frequency band. The remaining lanes run after the bands are summed.</p>
+<ul>
+  <li>Drag the orange lines in the strip above the lanes to move the split points. They are also knobs and can be modulated.</li>
+  <li>The strip's band button switches between 3 and 4 bands.</li>
+  <li><strong>Min Phase</strong> (Linkwitz-Riley, 24 dB/oct) has no latency. <strong>Lin Phase</strong> splits without phase shift and adds 2560 samples, 53 ms at 48 kHz. Use Min Phase while playing live.</li>
+  <li>Solo works between the bands. A band that is switched off passes clean.</li>
+</ul>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led"></span>MULTIBAND_4.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-multiband.png" data-title="MULTIBAND_4.VIEW"><img src="assets/raf-multiband.png" width="1920" height="1200" loading="lazy" alt="Multiband with four bands: the split lines in the strip on top, one lane for each band"></a>
+</figure>
+
+<h3 id="midside">Mid/Side</h3>
+<p>Choose <strong>Mid/Side</strong>. The first lane receives the centre, (L+R)/2, and the second the sides, (L-R)/2. Further lanes run in stereo after both are joined.</p>
+<ul>
+  <li>With both lanes empty the output equals the input bit for bit.</li>
+  <li>A stereo effect in one of the two lanes is reduced to one channel at the end of the lane, so nothing leaks from Side into Mid. For the full stereo spread of a reverb or chorus put it in the third lane.</li>
+</ul>
+
+<h3 id="hosting">Hosting VST3 effects</h3>
+<p>Pick a plugin in the <strong>+ FX</strong> list. Raf reads only file names at startup and loads a plugin when you choose it. If one crashed while loading, the list marks it red and it is not loaded again unless you ask. <strong>Rescan</strong> finds newly installed plugins.</p>
+<ul>
+  <li><strong>UI</strong> opens the plugin in its own window. <strong>Embed</strong> shows it in a drawer inside Raf.</li>
+  <li><strong>Learn</strong>: click it, then move a control in the plugin. The control appears as a knob on the card and takes a Host Param.</li>
+  <li>Right-click the card's title for the full list of parameters under <strong>Knobs on card</strong>.</li>
+  <li>Modulation reaches external plugins smoothed, about 100 times a second. For faster movement use built-in modules.</li>
+  <li>Only 64-bit VST3 effects can be loaded.</li>
+</ul>
+
+<h3 id="latency">Latency</h3>
+<p>Raf aligns parallel lanes and bands inside the rack and reports the total to FL Studio, which compensates it. Dry/Wet, lane Mix and Delta stay aligned as well. The reported value is the sum of all lanes, so switching between serial and parallel does not change it. With latency in several parallel lanes it is higher than strictly needed.</p>
+<p>Two modules are slow enough to notice when you play live: Pitch Shifter in Poly mode (150 ms) and Spectral FX (43 ms at 48 kHz).</p>
+
+<h3 id="sidechain">Sidechain</h3>
+<p>Route the source track to Raf's mixer track as a sidechain in FL. Then open the plugin wrapper's settings, <strong>Processing</strong> tab, and choose that input. Compressor, Gate, Ring Mod, the dynamic bands of Pro EQ, Follower, Envelope and Pitch Tracker can listen to it.</p>
+<p>The sidechain is delayed to match modules with latency in front of the listener. Projects made before 2.2 keep the old timing. To change that, right-click the card's title and choose <strong>Align sidechain timing</strong>.</p>
+</section>
+
+<!-- 3 -->
+<section class="sheet glass">
+<h2 id="modulation">3. Modulation</h2>
+
+<h3 id="connect">Connecting</h3>
+<ul>
+  <li><strong>Drag</strong> the round handle of a macro or modulator onto a knob.</li>
+  <li><strong>Many knobs at once</strong>: click the handle to enter assign mode, drag knobs up or down to set the amount, press <kbd>Esc</kbd> to finish.</li>
+  <li><strong>From the knob</strong>: right-click &gt; <strong>Add modulation</strong>.</li>
+</ul>
+<p>The amount runs from -100% to +100%. Drag the coloured dot at the top right of the knob to change it; dragging it to zero removes the connection. The knob's right-click menu lists each connection with fixed amounts and <strong>Remove</strong>.</p>
+<p>The arc outside the knob shows the range of the modulation, the arrow its direction and the dot its current place. Two connections draw two arcs. With more, the colours follow each other in one arc and a white dot shows the sum.</p>
+<p>Every modulator has a <strong>Depth</strong> knob that scales all its connections. A modulator that drives nothing is not computed; its card says so.</p>
+
+<h3 id="macros">Macros and X/Y pad</h3>
+<p>The eight macros are knobs you connect to anything, and FL can automate them directly. Double-click the name to rename one; FL shows the same name.</p>
+<p>The X/Y pad button in the top bar opens a pad that moves two macros at once. Click an axis label to choose its macro. FL records both.</p>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led sun"></span>XY_PAD_MODULATION.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-mod-xy.png" data-title="XY_PAD_MODULATION.VIEW"><img src="assets/raf-mod-xy.png" width="1920" height="1032" loading="lazy" alt="The X/Y pad above the lanes, with a drawn LFO shape, Step Seq and Pitch Tracker below and modulation arcs on the knobs"></a>
+</figure>
+
+<h3 id="modulators">Modulators</h3>
+<p><strong>+ Mod</strong> adds one. If the cards do not all fit, the others become small tiles: click a tile to edit it, drag it onto a knob to connect it.</p>
+<div class="scroll"><table class="wide">
+  <thead><tr><th>Modulator</th><th>What it follows</th><th>Settings worth knowing</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">LFO</th><td>A repeating wave: Sine, Tri, Saw, Ramp, Square, S&amp;H, Random or Custom</td><td><strong>Trigger</strong>: Song (locked to the song position), Free, MIDI, Audio. <strong>Unipolar</strong> moves only upwards.</td></tr>
+    <tr><th scope="row">LFO, Custom (MSEG)</th><td>A shape you draw, up to 64 points</td><td>Choose <strong>Shape &gt; Custom (MSEG)</strong> or right-click the screen &gt; <strong>Edit as Custom</strong>. Double-click adds or deletes a point. The small ring between two points bends the curve. <strong>Snap</strong> sets the grid; hold <kbd>Shift</kbd> to ignore it.</td></tr>
+    <tr><th scope="row">Envelope</th><td>Attack, Hold, Decay, Sustain, Release</td><td><strong>Trigger</strong>: Audio, MIDI, Loop, or Beat with the interval in <strong>Every</strong>. <strong>Sync</strong> switches the times to note values.</td></tr>
+    <tr><th scope="row">Follower</th><td>Level of the input or the sidechain</td><td><strong>Floor</strong> ignores everything quieter.</td></tr>
+    <tr><th scope="row">Step Seq</th><td>Up to 32 steps</td><td>Drag across the screen to draw. Right-click a step to reset it, right-click the title for Randomize, Ramp and Clear. <strong>Glide</strong> joins the steps.</td></tr>
+    <tr><th scope="row">Pitch Tracker</th><td>The note of a single-voice sound, from the input or the sidechain (McLeod pitch method)</td><td>On a frequency knob, 100% follows the note one to one. With the knob at its lowest position the target is the note itself. Unreadable sound holds the last note. <strong>Confidence</strong> sets how sure it has to be.</td></tr>
+    <tr><th scope="row">MIDI</th><td>Note, Velocity, Mod Whl, Pitch Bd, Gate</td><td>Set a MIDI input port in the plugin wrapper and send notes to it from a <strong>MIDI Out</strong> channel on the same port.</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="cross">Cross-modulation</h3>
+<p>Modulator knobs accept modulation too: a Follower can drive an LFO's Depth, an LFO another LFO's Rate. Sources are computed before their targets. Loops are allowed; the signal then comes back 32 samples later, so the result stays within range.</p>
+</section>
+
+<!-- 4 -->
+<section class="sheet glass">
+<h2 id="modules">4. Modules</h2>
+<p>There are 34 built-in modules. Most have a <strong>Mix</strong> knob, and any knob can be modulated unless it changes the latency.</p>
+
+<h3 id="card">The card</h3>
+<ul>
+  <li>The light on the title is the bypass. The triangle is <strong>Delta</strong>: you hear only what the module changes.</li>
+  <li>Right-click the title: Bypass, Delta, Duplicate, Collapse / Expand, Knobs on card, Reset all settings, Remove, and options of that module.</li>
+  <li>Pro EQ, Time Shaper, Granulator and Spectral FX have a <strong>large editor</strong>: the arrows at the top right of the screen, or right-click the title.</li>
+</ul>
+
+<h3 id="filter">Filter</h3>
+<div class="scroll"><table class="wide">
+  <thead><tr><th>Module</th><th>Settings</th><th>Use</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Filter</th><td>Type (LP, HP, BP, Notch, Peak, Ladder, Formant), Slope, Cutoff, Reso, Drive</td><td>Drive sits in front of the filter.</td></tr>
+    <tr><th scope="row">Ladder Filter</th><td>Type (LP 24, LP 12, BP, HP), Cutoff, Reso, Drive</td><td>Oversampled ladder. The better choice for high drive.</td></tr>
+    <tr><th scope="row">3-Band EQ</th><td>Low, Mid, High with frequencies, Mid Q</td><td>Quick tone control without latency.</td></tr>
+    <tr><th scope="row">Pro EQ</th><td>12 bands, Phase, Output, Auto Gain</td><td>See below.</td></tr>
+    <tr><th scope="row">Formant Filter</th><td>Vowel, Shift, Sharp</td><td>Moves between A, E, I, O, U. Put an LFO on Vowel.</td></tr>
+    <tr><th scope="row">Comb Filter</th><td>Freq, Feedback, Damp, Spread</td><td>Negative Feedback gives a hollow, lower tone.</td></tr>
+    <tr><th scope="row">Resonator</th><td>Note, Chord, Decay, Bright, Timbre</td><td>Turns drums and noise into tuned strings.</td></tr>
+    <tr><th scope="row">Disperser</th><td>Freq, Stages, Pinch</td><td>Smears the attack without changing the level of any frequency. Good on kicks and 808s.</td></tr>
+  </tbody>
+</table></div>
+
+<p><strong>Pro EQ</strong></p>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led"></span>PRO_EQ_SOLO.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-proeq.png" data-title="PRO_EQ_SOLO.VIEW"><img src="assets/raf-proeq.png" width="1920" height="891" loading="lazy" alt="Pro EQ, large editor: a dynamic band is soloed and its range is lit"></a>
+</figure>
+<ul>
+  <li><strong>Double-click</strong> an empty spot to add a band. The type follows the frequency: Low Shelf below 100 Hz, High Shelf above 8 kHz, Bell in between. Double-click a node to set its gain to 0 dB.</li>
+  <li><strong>Drag</strong> a node for Freq and Gain, use the <strong>wheel</strong> for Q. <kbd>Shift</kbd> makes both finer.</li>
+  <li><strong>Right-click</strong> a node for type, slope (12, 24, 48 dB/oct on cuts), channel (Stereo, Mid, Side, Left, Right), Dynamic, Solo and Delete band.</li>
+  <li><strong>Dynamic</strong>: when the band's own region passes Threshold, the gain moves by up to Range. Negative Range turns down, positive turns up. <strong>Trigger</strong> can be the sidechain. In the large editor the bar at the left shows the level and lets you drag Threshold.</li>
+  <li><strong>Solo</strong>: in the large editor press <kbd>S</kbd> for the selected band, or hold <kbd>Alt</kbd> and drag a node to listen only while you hold it. The range you hear is lit in the graph.</li>
+  <li><strong>Phase</strong>: Natural Phase (default) and Zero Latency add no latency. Natural Phase keeps the analogue shape up to the top. Linear Phase does not shift phase and adds 32, 53 or 96 ms at 48 kHz, depending on Resolution.</li>
+</ul>
+
+<h3 id="distortion">Distortion</h3>
+<div class="scroll"><table class="wide">
+  <thead><tr><th>Module</th><th>Settings</th><th>Use</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Drive</th><td>Type (Tube, Soft, Hard, Fold, Sine, Rectify, Fuzz, Tape, Crush), Drive, Bias, Stages, Pre and Post Tilt, Tone, Quality, Auto Gain</td><td><strong>Quality</strong> Auto 2x runs at 2x and renders at 4x. It uses oversampling only, so choose 4x for hard settings on bright sounds.</td></tr>
+    <tr><th scope="row">Bitcrush</th><td>Rate, Bits, Jitter</td><td>Aliasing on purpose.</td></tr>
+    <tr><th scope="row">Erosion</th><td>Mode, Freq, Width, Amount</td><td><strong>Sine</strong> is metallic, like FM. <strong>Noise</strong> roughens. <strong>Wide Noise</strong> uses separate noise for left and right and makes a mono sound stereo. At Amount 0 the sound is unchanged.</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="dynamics">Dynamics</h3>
+<div class="scroll"><table class="wide">
+  <thead><tr><th>Module</th><th>Settings</th><th>Use</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Compressor</th><td>Mode, Threshold, Ratio, Attack, Release, Knee, Makeup, SC HPF, Sidechain</td><td>Drag the line in the graph to set Threshold. See below for the modes.</td></tr>
+    <tr><th scope="row">Multiband OTT</th><td>Depth, Time, Upward, Downward, Low / Mid / High, Low X, High X, Auto Gain</td><td>Start with Depth around 30%. See below for Clean Upward.</td></tr>
+    <tr><th scope="row">Limiter</th><td>Gain, Ceiling, Release</td><td>Looks ahead 63 samples and limits sample peaks. For true peaks use Protect on the master.</td></tr>
+    <tr><th scope="row">Gate</th><td>Threshold, Attack, Hold, Release, Range, Sidechain</td><td>A smaller Range lets some of the sound through.</td></tr>
+    <tr><th scope="row">Transient Shaper</th><td>Attack, Sustain, Speed, Output</td><td>Works at any level, no threshold.</td></tr>
+    <tr><th scope="row">Trance Gate</th><td>Rate, Steps, Length, Attack, Release, Swing, Depth</td><td>Click a step to switch it, drag to draw levels.</td></tr>
+  </tbody>
+</table></div>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led sun"></span>DYNAMICS_OTT.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-dynamics.png" data-title="DYNAMICS_OTT.VIEW"><img src="assets/raf-dynamics.png" width="1920" height="891" loading="lazy" alt="FET and Opto compressors, Multiband OTT and Limiter with moving level graphs"></a>
+</figure>
+<p><strong>Compressor modes.</strong> <strong>Clean</strong> is a transparent VCA. <strong>FET</strong> is modelled on the behaviour of the 1176: it listens to its own output, its attack reaches microseconds and it adds a little harmonic colour. <strong>Opto</strong> is modelled on the LA-2A: soft knee, RMS detection, and a release in two stages that gets longer the longer you compress. Attack and Release have their own range in each mode. <strong>SC HPF</strong> cuts lows from what the detector hears, so a kick does not pump the rest.</p>
+<p><strong>OTT, Clean Upward.</strong> New OTT modules raise quiet sound without a spike on the first note after silence. Projects made before 2.5 open with the old behaviour and sound the same as before. To switch, right-click the title and choose <strong>Clean upward onset</strong>. The entry <strong>Smooth crossover sweeps</strong> does the same for projects made before 2.4 that modulate Low X or High X.</p>
+
+<h3 id="movement">Modulation and pitch</h3>
+<div class="scroll"><table class="wide">
+  <thead><tr><th>Module</th><th>Settings</th><th>Use</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Chorus</th><td>Rate, Depth, Delay, Spread</td><td>Three voices.</td></tr>
+    <tr><th scope="row">Flanger</th><td>Rate, Depth, Delay, Feedback, Stereo</td><td>Negative Feedback sounds thinner.</td></tr>
+    <tr><th scope="row">Phaser</th><td>Rate, Depth, Center, Stages, Feedback, Stereo</td><td>2 to 12 stages.</td></tr>
+    <tr><th scope="row">Pitch Shifter</th><td>Mode, Pitch, Fine, Feedback; Formant in Poly Formant; Grain in Classic</td><td><strong>Poly</strong> shifts chords cleanly and adds 150 ms. <strong>Poly Formant</strong> keeps the character of a voice and lets you move it separately. <strong>Classic</strong> has no latency and suits single notes and live playing. Older projects open in Classic.</td></tr>
+    <tr><th scope="row">Frequency Shifter</th><td>Range, Shift, Opposite, Feedback</td><td>Moves all frequencies by the same number of Hz, so harmonics stop matching. Opposite shifts left and right in different directions.</td></tr>
+    <tr><th scope="row">Ring Mod</th><td>Source (Sine, Triangle, Square, Sidechain), Freq, AM-RM, Stereo</td><td></td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="time">Time</h3>
+<div class="scroll"><table class="wide">
+  <thead><tr><th>Module</th><th>Settings</th><th>Use</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Delay</th><td>Sync, Time, R Offset, Feedback, Mode (Stereo, Ping-Pong, Tape), Reverse, Glide, Low and High Cut, Wobble, Duck</td><td>Duck lowers the echoes while you play.</td></tr>
+    <tr><th scope="row">Reverb</th><td>Size, Decay, Pre, Damp, Low and High Cut, Mod, Width, Duck, Freeze</td><td>Freeze holds the current sound.</td></tr>
+    <tr><th scope="row">Granulator</th><td>Mode, Position, Spray, Scan, Size, Density, Window, Pitch, Jitter, Reverse, Spread, Filter, Freeze</td><td>See below.</td></tr>
+    <tr><th scope="row">Time / Tape</th><td>Speed, Pitch Glide, Window, Tape Stop, Stop Time, Reverse, Stutter</td><td>Changes speed and pitch together. The head returns to the live sound once per Window.</td></tr>
+    <tr><th scope="row">Time Shaper</th><td>Time Pattern, Time Length, Time Mix, Vol Pattern, Vol Length, Vol Mix</td><td>Two curves locked to the bar. In the Time curve the top edge is the live sound and lower is the past. Editing a pattern turns it into Custom; the original stays.</td></tr>
+    <tr><th scope="row">Spectral FX</th><td>Freeze, Blur, Shift, Prism, Formant, Tilt, Gate, Scale, Root, Lock</td><td>See below.</td></tr>
+    <tr><th scope="row">Stutter</th><td>Repeat, Length, Gate, Decay, Pitch/Rep, Reverse</td><td>Automate Repeat, or drive it with Step Seq.</td></tr>
+    <tr><th scope="row">Reverser</th><td>Length, Smooth</td><td>Plays each slice backwards, one slice late.</td></tr>
+    <tr><th scope="row">Tape Stop</th><td>Stop, Stop Time, Start Time</td><td>Automate Stop.</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Granulator.</strong> <strong>Live</strong> takes grains from the last four seconds of the input. <strong>Sample</strong> uses a sound file: drop it on the screen, or right-click &gt; <strong>Load audio file...</strong> (the first two minutes are used). In Sample mode <strong>Play</strong> decides when it sounds: Free, FL Play or MIDI. Drag the Position line and the edges of the Spray region on the screen. The project stores the file's path, not the file.</p>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led"></span>GRANULATOR_LIVE.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-granulator.png" data-title="GRANULATOR_LIVE.VIEW"><img src="assets/raf-granulator.png" width="1920" height="891" loading="lazy" alt="Granulator in Live mode: the waveform of the last four seconds with grains on it"></a>
+</figure>
+<p><strong>Spectral FX, scale lock.</strong> Choose a <strong>Scale</strong> (scales and chords) and a <strong>Root</strong>. Sound is pulled to the allowed notes and the rest is turned down; <strong>Lock</strong> sets how firmly. The allowed notes are marked on the screen, and in the large editor you can pick the Root on the keys below. Drag the Gate line to turn down everything under it; double-click it to switch the gate off. Scale Off, the default, changes nothing.</p>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led sun"></span>SPECTRAL_LOCK.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-spectral.png" data-title="SPECTRAL_LOCK.VIEW"><img src="assets/raf-spectral.png" width="1920" height="891" loading="lazy" alt="Spectral FX locked to A minor, with the scale marked on the keys"></a>
+</figure>
+
+<h3 id="utility">Utility</h3>
+<div class="scroll"><table class="wide">
+  <thead><tr><th>Module</th><th>Settings</th><th>Use</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Gain</th><td>Gain, Pan, Invert</td><td></td></tr>
+    <tr><th scope="row">Stereo</th><td>Width, Mid, Side, Haas, Bass Mono</td><td>Bass Mono sums everything below its frequency.</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<!-- 5 -->
+<section class="sheet glass">
+<h2 id="master">5. Master, monitoring and safety</h2>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led"></span>SCOPE_DELTA_MATCH.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-scope-delta.png" data-title="SCOPE_DELTA_MATCH.VIEW"><img src="assets/raf-scope-delta.png" width="1920" height="891" loading="lazy" alt="The oscilloscope and correlation meter above the lanes, with Delta, Match and Protect in the top bar"></a>
+</figure>
+<ul>
+  <li><strong>Delta</strong> (triangle in the top bar): output minus input, aligned in time. While any Delta is on, a red warning stays in the top bar; click it to switch them all off. Delta is never saved.</li>
+  <li><strong>Match</strong>: press it while audio plays. Raf compares the loudness (K-weighted) of input and output for about a second, up to 2.5 s when there are gaps, and sets Output once. It does not keep working afterwards. One <kbd>Ctrl+Z</kbd> restores Output. Without a signal it says so and changes nothing.</li>
+  <li><strong>Auto Gain</strong> in Drive, Multiband OTT and Pro EQ works all the time, slowly, and keeps the module as loud as its input.</li>
+  <li><strong>Oscilloscope and correlation</strong>: the scope button in the top bar. <strong>Pitch</strong> holds three cycles of the note still; 1/4, 1/2 and 1 Bar are locked to the tempo. The correlation meter shows +1 for mono, 0 for unrelated sides and negative values for sound that cancels in mono.</li>
+  <li><strong>Protect</strong> (next to Output): <strong>Off</strong> is the default. <strong>Soft Clip</strong> rounds peaks and adds 69 samples. <strong>TP Limit</strong> keeps true peaks under -0.1 dBTP and adds 111 samples at 48 kHz.</li>
+  <li><strong>Fuse</strong>: always on, no switch. It silences broken samples (NaN or Inf) and stops the output at +18 dBFS. Below +15 dBFS it does not touch the sound. It protects your ears and speakers and is not a mixing tool.</li>
+  <li><strong>Lane ceiling</strong>: every lane that runs an effect, and the output while effects run, also ends with a DC blocker and a soft ceiling. The ceiling starts at +6 dBFS and stops at +9 dBFS; below that it leaves the sound alone.</li>
+</ul>
+<p>When FL renders, the Auto qualities switch to 4x. FL has to tell the plugin: in the wrapper's <strong>Processing</strong> tab keep <strong>Notify about rendering mode</strong> on, or set Quality to 4x by hand.</p>
+</section>
+
+<!-- 6 -->
+<section class="sheet glass">
+<h2 id="patches">6. Patches and expansion packs</h2>
+<figure class="win glass">
+  <figcaption class="bar"><span class="led sun"></span>PATCH_BROWSER.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-patches.png" data-title="PATCH_BROWSER.VIEW"><img src="assets/raf-patches.png" width="1920" height="891" loading="lazy" alt="The Patch Browser: categories at the left, the factory patches, and the Open folder button"></a>
+</figure>
+<ul>
+  <li>Click the <strong>patch name</strong> to open the Patch Browser. One click loads a patch, the arrow keys move through the list, the star marks a favourite. Search looks at names, categories and descriptions.</li>
+  <li><strong>&lt;</strong> and <strong>&gt;</strong> in the top bar step through the category and search you last chose.</li>
+  <li><strong>Save</strong> asks for a name, a category and a short description. If the rack uses a sound file, tick the box to copy it into the patch folder.</li>
+  <li><strong>Init</strong> empties the rack. <kbd>Ctrl+Z</kbd> brings it back.</li>
+</ul>
+<p>Raf has 24 factory patches. A patch holds the whole rack: lanes, routing, modules, external plugins with their settings, modulation and macros.</p>
+<h3 id="packs">Installing a pack</h3>
+<ol>
+  <li>Unpack it if it is a zip.</li>
+  <li>In the Patch Browser click <strong>Open folder</strong>. Explorer opens <code>%APPDATA%\Raf\Patches</code> with the folder <code>User</code> selected. Raf creates <code>User</code> if it is missing.</li>
+  <li>Copy the <code>.rafpatch</code> files, with their folders if you like, into <code>User</code> (<code>%APPDATA%\Raf\Patches\User</code>).</li>
+  <li>Close and reopen the Patch Browser. The patches are listed under their categories and under <strong>User</strong>.</li>
+</ol>
+<p>Do not put your own files into <code>Factory</code>; Raf renews that folder. If a patch needs a plugin or sound file you do not have, it still opens and Raf tells you what is missing. <strong>Locate...</strong> finds a moved sound file.</p>
+</section>
+
+<!-- 7 -->
+<section class="sheet glass">
+<h2 id="shortcuts">7. Keyboard and mouse shortcuts</h2>
+<h3>Knobs</h3>
+<div class="scroll"><table class="keys">
+  <tbody>
+    <tr><th scope="row"><kbd>Shift</kbd> + drag</th><td>Fine adjustment</td></tr>
+    <tr><th scope="row">Double-click</th><td>Type a value</td></tr>
+    <tr><th scope="row"><kbd>Alt</kbd> + click</th><td>Back to the default</td></tr>
+    <tr><th scope="row"><kbd>Ctrl</kbd> + wheel</th><td>Change the value; add <kbd>Shift</kbd> for fine steps. Without <kbd>Ctrl</kbd> the wheel scrolls the lane.</td></tr>
+    <tr><th scope="row">Right-click</th><td>Menu: enter a value, reset, FL automation, modulation</td></tr>
+  </tbody>
+</table></div>
+<h3 id="values">Typing values</h3>
+<div class="scroll"><table class="keys">
+  <tbody>
+    <tr><th scope="row"><code>1500</code> <code>1.5k</code> <code>1.5 kHz</code></th><td>Frequency</td></tr>
+    <tr><th scope="row"><code>A4</code> <code>F#3+15c</code> <code>Bb3</code></th><td>Frequency as a note, with cents if you like. A4 is 440 Hz. FL's piano roll names the same note one octave higher, A5.</td></tr>
+    <tr><th scope="row"><code>-6</code> <code>-6 dB</code> <code>-inf</code></th><td>Level</td></tr>
+    <tr><th scope="row"><code>45</code> <code>45%</code></th><td>Percent</td></tr>
+    <tr><th scope="row"><code>250</code> <code>250 ms</code> <code>1.5 s</code></th><td>Time</td></tr>
+  </tbody>
+</table></div>
+<p>Point and comma both work as the decimal sign. <kbd>Enter</kbd> accepts; <kbd>Esc</kbd> or a click outside cancels. Values beyond the range go to the nearest end. If the text cannot be read, the frame changes colour and the old value stays.</p>
+<h3>Everywhere</h3>
+<div class="scroll"><table class="keys">
+  <tbody>
+    <tr><th scope="row"><kbd>Space</kbd></th><td>Play and stop FL Studio</td></tr>
+    <tr><th scope="row"><kbd>Ctrl+Z</kbd></th><td>Undo in Raf</td></tr>
+    <tr><th scope="row"><kbd>Ctrl+Y</kbd> or <kbd>Ctrl+Shift+Z</kbd></th><td>Redo in Raf</td></tr>
+    <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the open panel or large editor, leave assign mode</td></tr>
+    <tr><th scope="row"><kbd>Ctrl</kbd> while dropping a card</th><td>Copy it</td></tr>
+  </tbody>
+</table></div>
+<h3>Curves, steps and Pro EQ</h3>
+<div class="scroll"><table class="keys">
+  <tbody>
+    <tr><th scope="row">Double-click a curve</th><td>Add a point, or delete the one under the mouse</td></tr>
+    <tr><th scope="row"><kbd>Shift</kbd> while dragging a point</th><td>Ignore the grid</td></tr>
+    <tr><th scope="row"><kbd>Shift</kbd> while drawing in Step Seq</th><td>Snap levels to eight steps</td></tr>
+    <tr><th scope="row"><kbd>S</kbd> in the large Pro EQ</th><td>Solo the selected band</td></tr>
+    <tr><th scope="row"><kbd>Alt</kbd> + drag a Pro EQ node</th><td>Solo it while you hold the mouse button</td></tr>
+    <tr><th scope="row">Wheel on a Pro EQ node</th><td>Q</td></tr>
+  </tbody>
+</table></div>
+</section>
+</main>
+</div>
+<a class="up" href="#contents">Contents</a>
+
+<footer>
+  <div class="dither" aria-hidden="true"></div>
+  <div class="ground"><div class="wrap"><p>Raf 2.5.0 · GNU AGPLv3 · <a href="https://pegahertz.github.io/raf/">pegahertz.github.io/raf</a> · <a href="https://github.com/pegahertz/raf">Source</a></p></div></div>
+</footer>
+
+<script>
+// The copy in the zip has no index.html next to it
+if (location.protocol === "file:") for (const a of document.querySelectorAll(".nav a[href^='index.html']")) a.href = "https://pegahertz.github.io/raf/" + a.getAttribute("href").slice(10);
+
+// Mark the chapter on screen in the contents
+const links = new Map([...document.querySelectorAll(".toc a[href^='#']")].map(a => [a.hash.slice(1), a]));
+const heads = [...document.querySelectorAll("main [id]")].filter(h => links.has(h.id));
+const mark = () => {
+  const now = heads.filter(h => h.getBoundingClientRect().top < 160).pop() || heads[0];
+  for (const a of links.values()) a.removeAttribute("aria-current");
+  const link = links.get(now.id), list = document.querySelector(".toc");
+  link.setAttribute("aria-current", "true");
+  if (list.scrollHeight > list.clientHeight) list.scrollTop = link.offsetTop - list.clientHeight / 2;
+};
+addEventListener("scroll", mark, { passive: true });
+mark();
+</script>
+<script src="assets/site.js"></script>
+</body>
+</html>

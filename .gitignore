@@ -1,0 +1,27 @@
+# Build output
+build/
+out/
+dist/
+*.vst3/
+*.zip
+*.exe
+*.sha256
+*.obj
+*.pdb
+*.ilk
+
+# Editors
+.vs/
+.vscode/
+.idea/
+CMakeUserPresets.json
+
+# Test and scratch output
+Testing/
+raf-test/
+*.log
+*.tmp
+ekran*.png
+
+# Private notes
+ANTIGRAVITY_BRIEF.md
