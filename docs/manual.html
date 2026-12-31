@@ -91,7 +91,7 @@ footer a { color: var(--sun); }
 </defs></svg>
 
 <nav class="nav glass" aria-label="Main">
-  <a class="name" href="index.html">Raf <span class="badge leaf">v<span data-version>2.6.0</span></span></a>
+  <a class="name" href="index.html">Raf <span class="badge leaf">v<span data-version>2.7.0</span></span></a>
   <a href="index.html#features">FL Features</a>
   <a href="index.html#modules">Modules</a>
   <a href="manual.html" aria-current="page">Manual</a>
@@ -121,8 +121,8 @@ footer a { color: var(--sun); }
 <main>
 <section class="sheet glass">
 <h1>Raf user manual</h1>
-<p>For version 2.6.0. Raf is a modular effect rack for FL Studio on Windows (VST®3, 64-bit). Use <kbd>Ctrl+F</kbd> to search this page, and click a picture to see it at full size.</p>
-<ul class="badges"><li class="badge leaf">v2.6.0</li><li class="badge">WIN64 · VST3</li><li class="badge">AGPLv3</li><li class="badge">0 ALLOC</li></ul>
+<p>For version 2.7.0. Raf is a modular effect rack for FL Studio on Windows (VST®3, 64-bit). Use <kbd>Ctrl+F</kbd> to search this page, and click a picture to see it at full size.</p>
+<ul class="badges"><li class="badge leaf">v2.7.0</li><li class="badge">WIN64 · VST3</li><li class="badge">AGPLv3</li><li class="badge">0 ALLOC</li></ul>
 
 <figure class="win glass">
   <figcaption class="bar"><span class="led"></span>RAF_RACK.VST3<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
@@ -229,7 +229,7 @@ footer a { color: var(--sun); }
   <li>Linear Phase in Pro EQ plays as Natural Phase, Lin Phase in Multiband as Min Phase.</li>
   <li>Protect is off. Fuse stays on.</li>
 </ul>
-<p>What is left is at most 1.3 ms for each Drive, Filter, Limiter, Time Shaper or Time / Tape. Hosted VST3 effects keep their own latency. Live changes no setting and no patch; it is saved with the FL project. Switch it off and the rack sounds exactly as before.</p>
+<p>What is left is at most 1.8 ms for each Drive, Filter, Limiter, Time Shaper or Time / Tape, and 2 ms for a Flanger with Thru-Zero on. Hosted VST3 effects keep their own latency. Live changes no setting and no patch; it is saved with the FL project. Switch it off and the rack sounds exactly as before.</p>
 <p>When FL renders, Raf uses the full engines by itself. FL has to tell the plugin: keep <strong>Notify about rendering mode</strong> on in the wrapper's <strong>Processing</strong> tab, or switch Live off before you export.</p>
 
 <h3 id="sidechain">Sidechain</h3>
@@ -282,6 +282,7 @@ footer a { color: var(--sun); }
 <section class="sheet glass">
 <h2 id="modules">4. Modules</h2>
 <p>There are 34 built-in modules. Most have a <strong>Mix</strong> knob, and any knob can be modulated unless it changes the latency.</p>
+<p><strong>Older projects.</strong> Version 2.7 gave thirteen modules a new sound engine: Drive, Limiter, Reverb, Delay, Formant Filter, Ladder Filter, Chorus, Flanger, Phaser, Transient Shaper, Stutter, Reverser and Tape Stop. Projects made before 2.7 open with the old engines and sound the same as before. To switch a module, right-click its title and choose <strong>New sound engine</strong>. Settings added in 2.7 appear after that.</p>
 
 <h3 id="card">The card</h3>
 <ul>
@@ -295,7 +296,7 @@ footer a { color: var(--sun); }
   <thead><tr><th>Module</th><th>Settings</th><th>Use</th></tr></thead>
   <tbody>
     <tr><th scope="row">Filter</th><td>Type (LP, HP, BP, Notch, Peak, Ladder, Formant), Slope, Cutoff, Reso, Drive</td><td>Drive sits in front of the filter.</td></tr>
-    <tr><th scope="row">Ladder Filter</th><td>Type (LP 24, LP 12, BP, HP), Cutoff, Reso, Drive</td><td>Oversampled ladder. The better choice for high drive.</td></tr>
+    <tr><th scope="row">Ladder Filter</th><td>Type (LP 24, LP 12, BP, HP), Cutoff, Reso, Drive</td><td>Oversampled ladder in which every stage saturates. The better choice for high drive. At full Reso it sings at the Cutoff frequency.</td></tr>
     <tr><th scope="row">3-Band EQ</th><td>Low, Mid, High with frequencies, Mid Q</td><td>Quick tone control without latency.</td></tr>
     <tr><th scope="row">Pro EQ</th><td>12 bands, Phase, Output, Auto Gain</td><td>See below.</td></tr>
     <tr><th scope="row">Formant Filter</th><td>Vowel, Shift, Sharp</td><td>Moves between A, E, I, O, U. Put an LFO on Vowel.</td></tr>
@@ -327,7 +328,7 @@ footer a { color: var(--sun); }
 <div class="scroll"><table class="wide">
   <thead><tr><th>Module</th><th>Settings</th><th>Use</th></tr></thead>
   <tbody>
-    <tr><th scope="row">Drive</th><td>Type (Tube, Soft, Hard, Fold, Sine, Rectify, Fuzz, Tape, Crush), Drive, Bias, Stages, Pre and Post Tilt, Tone, Quality, Auto Gain</td><td><strong>Quality</strong> Auto 2x runs at 2x and renders at 4x. It uses oversampling only, so choose 4x for hard settings on bright sounds.</td></tr>
+    <tr><th scope="row">Drive</th><td>Type (Tube, Soft, Hard, Fold, Sine, Rectify, Fuzz, Tape, Crush, Triode, Transformer, Diode), Drive, Bias, Stages, Pre and Post Tilt, Tone, Quality, Auto Gain</td><td><strong>Triode</strong> adds a clean octave, <strong>Transformer</strong> thickens the lows, <strong>Diode</strong> clips softly and unevenly. These three cannot be reached by automating Type; pick them from the list. <strong>Quality</strong> Auto 2x runs at 2x and renders at 4x. Choose 4x for Fold and Sine at high Drive on bright sounds.</td></tr>
     <tr><th scope="row">Bitcrush</th><td>Rate, Bits, Jitter</td><td>Aliasing on purpose.</td></tr>
     <tr><th scope="row">Erosion</th><td>Mode, Freq, Width, Amount</td><td><strong>Sine</strong> is metallic, like FM. <strong>Noise</strong> roughens. <strong>Wide Noise</strong> uses separate noise for left and right and makes a mono sound stereo. At Amount 0 the sound is unchanged.</td></tr>
   </tbody>
@@ -339,9 +340,9 @@ footer a { color: var(--sun); }
   <tbody>
     <tr><th scope="row">Compressor</th><td>Mode, Threshold, Ratio, Attack, Release, Knee, Makeup, SC HPF, Sidechain</td><td>Drag the line in the graph to set Threshold. See below for the modes.</td></tr>
     <tr><th scope="row">Multiband OTT</th><td>Depth, Time, Upward, Downward, Low / Mid / High, Low X, High X, Auto Gain</td><td>Start with Depth around 30%. See below for Clean Upward.</td></tr>
-    <tr><th scope="row">Limiter</th><td>Gain, Ceiling, Release</td><td>Looks ahead 63 samples and limits sample peaks. For true peaks use Protect on the master.</td></tr>
+    <tr><th scope="row">Limiter</th><td>Gain, Ceiling, Release, True Peak</td><td>Adds 1.8 ms. <strong>True Peak</strong> (on in new modules) also catches peaks between the samples and stays about 0.45 dB below the Ceiling. After long limiting the release gets slower by itself.</td></tr>
     <tr><th scope="row">Gate</th><td>Threshold, Attack, Hold, Release, Range, Sidechain</td><td>A smaller Range lets some of the sound through.</td></tr>
-    <tr><th scope="row">Transient Shaper</th><td>Attack, Sustain, Speed, Output</td><td>Works at any level, no threshold.</td></tr>
+    <tr><th scope="row">Transient Shaper</th><td>Attack, Sustain, Speed, Output</td><td>Works at any level, no threshold. Attack leaves the tail alone, Sustain leaves the hit alone.</td></tr>
     <tr><th scope="row">Trance Gate</th><td>Rate, Steps, Length, Attack, Release, Swing, Depth</td><td>Click a step to switch it, drag to draw levels.</td></tr>
   </tbody>
 </table></div>
@@ -357,8 +358,8 @@ footer a { color: var(--sun); }
 <div class="scroll"><table class="wide">
   <thead><tr><th>Module</th><th>Settings</th><th>Use</th></tr></thead>
   <tbody>
-    <tr><th scope="row">Chorus</th><td>Rate, Depth, Delay, Spread</td><td>Three voices.</td></tr>
-    <tr><th scope="row">Flanger</th><td>Rate, Depth, Delay, Feedback, Stereo</td><td>Negative Feedback sounds thinner.</td></tr>
+    <tr><th scope="row">Chorus</th><td>Rate, Depth, Delay, Spread</td><td>Three voices, each moving at a slightly different rate.</td></tr>
+    <tr><th scope="row">Flanger</th><td>Rate, Depth, Delay, Feedback, Stereo, Thru-Zero</td><td>Negative Feedback sounds thinner. <strong>Thru-Zero</strong> delays the dry sound by 2 ms so that the wet one can pass it, like two tape machines. At Mix 50% they cancel where they meet. It replaces Delay and adds 2 ms of latency.</td></tr>
     <tr><th scope="row">Phaser</th><td>Rate, Depth, Center, Stages, Feedback, Stereo</td><td>2 to 12 stages.</td></tr>
     <tr><th scope="row">Pitch Shifter</th><td>Mode, Pitch, Fine, Feedback; Formant in Poly Formant; Grain in Classic</td><td><strong>Poly</strong> shifts chords cleanly and adds 150 ms. <strong>Poly Formant</strong> keeps the character of a voice and lets you move it separately. <strong>Classic</strong> has no latency and suits single notes and live playing. Older projects open in Classic.</td></tr>
     <tr><th scope="row">Frequency Shifter</th><td>Range, Shift, Opposite, Feedback</td><td>Moves all frequencies by the same number of Hz, so harmonics stop matching. Opposite shifts left and right in different directions.</td></tr>
@@ -371,7 +372,7 @@ footer a { color: var(--sun); }
   <thead><tr><th>Module</th><th>Settings</th><th>Use</th></tr></thead>
   <tbody>
     <tr><th scope="row">Delay</th><td>Sync, Time, R Offset, Feedback, Mode (Stereo, Ping-Pong, Tape), Reverse, Glide, Low and High Cut, Wobble, Duck</td><td>Duck lowers the echoes while you play.</td></tr>
-    <tr><th scope="row">Reverb</th><td>Size, Decay, Pre, Damp, Low and High Cut, Mod, Width, Duck, Freeze</td><td>Freeze holds the current sound.</td></tr>
+    <tr><th scope="row">Reverb</th><td>Size, Decay, Pre, Damp, Low and High Cut, Mod, Width, Duck, Freeze, Mode</td><td>Freeze holds the current sound. <strong>Hall</strong> is the default, <strong>Plate</strong> is denser and brighter, <strong>Room</strong> is small with strong early reflections, <strong>Shimmer</strong> adds a soft octave to the tail.</td></tr>
     <tr><th scope="row">Granulator</th><td>Mode, Position, Spray, Scan, Size, Density, Window, Pitch, Jitter, Reverse, Spread, Filter, Freeze</td><td>See below.</td></tr>
     <tr><th scope="row">Time / Tape</th><td>Speed, Pitch Glide, Window, Tape Stop, Stop Time, Reverse, Stutter</td><td>Changes speed and pitch together. The head returns to the live sound once per Window.</td></tr>
     <tr><th scope="row">Time Shaper</th><td>Time Pattern, Time Length, Time Mix, Vol Pattern, Vol Length, Vol Mix</td><td>Two curves locked to the bar. In the Time curve the top edge is the live sound and lower is the past. Editing a pattern turns it into Custom; the original stays.</td></tr>
@@ -498,7 +499,7 @@ footer a { color: var(--sun); }
 
 <footer>
   <div class="dither" aria-hidden="true"></div>
-  <div class="ground"><div class="wrap"><p>Raf 2.6.0 · GNU AGPLv3 · <a href="https://pegahertz.github.io/raf/">pegahertz.github.io/raf</a> · <a href="https://github.com/pegahertz/raf">Source</a></p><p>VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio is a trademark of Image-Line. Raf is not affiliated with either.</p></div></div>
+  <div class="ground"><div class="wrap"><p>Raf 2.7.0 · GNU AGPLv3 · <a href="https://pegahertz.github.io/raf/">pegahertz.github.io/raf</a> · <a href="https://github.com/pegahertz/raf">Source</a></p><p>VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio is a trademark of Image-Line. Raf is not affiliated with either.</p></div></div>
 </footer>
 
 <script>

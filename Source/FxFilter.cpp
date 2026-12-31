@@ -1,4 +1,10 @@
-#include "FxBase.h"
+#include "Fx27.h"
+
+#ifdef _MSC_VER
+ #define RAF_APART __declspec(noinline)      // keeps new code out of the older loops, whose sound has to stay the same bit for bit
+#else
+ #define RAF_APART __attribute__((noinline))
+#endif
 
 using namespace dsp;
 
@@ -39,7 +45,7 @@ template <int Bands> struct FormantCore
 struct Filter : Fx
 {
     enum { type, slope, cut, res, vowel, shift, drive, mixp }; enum { ladder = 5, formant = 6 };
-    SvfCoef c[2]; SvfState s[2][2]; LadderCore lad; FormantCore<3> fm; Ramp gR, drv, amt, kR; AdaaTanh sat[3][2]; OverPath over; DelayComp dry; bool wasDriven = false; int last = -1;
+    SvfCoef c[2]; SvfState s[2][2]; LadderCore lad; FormantCore<3> fm; Ramp gR, drv, amt, kR; AdaaTanh sat[3][2]; OverPath over; DelayComp dry; bool wasDriven = false; int last = -1, lastStages = 2;
     Filter()
     {
         add (P::choice ("type", "Type", { "LP", "HP", "BP", "Notch", "Peak", "Ladder", "Formant" }, 0));
@@ -48,7 +54,9 @@ struct Filter : Fx
         add (P::pct ("vowel", "Vowel", 0).cond ("type", formant)); add (P::lin ("shift", "Shift", -12, 12, 0, "st").cond ("type", formant));
         add (P::lin ("drive", "Drive", 0, 30, 0, "dB")); add (P::pct ("mix", "Mix", 1));
     }
-    void clear() override { for (auto& x : c) x.reset(); for (auto& ch : s) for (auto& x : ch) x.reset(); lad.reset(); fm.reset(); gR.reset(); drv.reset(); amt.reset(); kR.reset(); for (auto& p : sat) for (auto& x : p) x.reset(); over.reset(); dry.reset(); wasDriven = false; last = -1; }
+    void clear() override { for (auto& x : c) x.reset(); for (auto& ch : s) for (auto& x : ch) x.reset(); lad.reset(); fm.reset(); gR.reset(); drv.reset(); amt.reset(); kR.reset(); for (auto& p : sat) for (auto& x : p) x.reset(); over.reset(); dry.reset(); wasDriven = false; last = -1; lastStages = 2; }
+    // From 12 to 24 dB: the first stage still holds what it heard long ago. It starts from the sound of this moment instead, so its output joins without a step
+    RAF_APART void wake (int t, float x, float y) { for (int k = 0; k < 2; ++k) { s[k][0].reset(); if (t == 0) s[k][0].s2 = k ? y : x; } }
     void init() override { over.prepare(); dry.setLength (over.lat); }
     int latency() const override { return over.lat; }
     void process (float* l, float* r, int n, const ChunkInfo& ci) override
@@ -65,7 +73,7 @@ struct Filter : Fx
             if (! wasDriven) { over.reset(); for (auto& p : sat) for (auto& x : p) x.reset(); }
             over.process (l, r, n, OverPath::automatic (ci.offline), [&] (int q, float* a, float* b, int N, int) { Ramp g = drv; g.to (gT, N); for (int i = 0; i < N; ++i) { const float k = g.next(), m = 1.0f / std::sqrt (k); a[i] = sat[q][0].tick (a[i] * k) * m; b[i] = sat[q][1].tick (b[i] * k) * m; } }, [&] (int from, int to) { for (int k = 0; k < 2; ++k) sat[to][k] = sat[from][k]; });
         }
-        wasDriven = driven; drv.set (gT);
+        wasDriven = driven; drv.set (gT); if (stages != lastStages) { if (stages == 2) wake (t, driven ? l[0] : dl[0], driven ? r[0] : dr[0]); lastStages = stages; }
         for (int i = 0; i < n; ++i)
         {
             const float w = wet.next(), a = amt.next(); float lg = 0, lk = 0; if (group == 0) { if (stages == 2) c[0].next(); c[1].next(); } else if (group == ladder) { lg = gR.next(); lk = kR.next(); } else fm.next();
@@ -174,7 +182,7 @@ struct Disperser : Fx
 } // namespace
 
 Module* makeFilter()    { return new Filter(); }
-Module* makeLadder()    { return new Ladder(); }
+Fx* makeLadder26()      { return new Ladder(); }
 Module* makeEq3()       { return new Eq3(); }
-Module* makeFormant()   { return new Formant(); }
+Fx* makeFormant26()     { return new Formant(); }
 Module* makeDisperser() { return new Disperser(); }

@@ -156,7 +156,7 @@ void ParamControl::paint (Graphics& g)
 
     if (d.scale == Scale::choice)
     {
-        const auto box = body.withSizeKeepingCentre (jmin (110.0f, body.getWidth() - 6), 20); g.setColour (hover ? col::cardHi : col::line); g.fillRoundedRectangle (box, 4); g.setColour (Colours::white.withAlpha (0.05f)); g.drawRoundedRectangle (box.reduced (0.5f), 4, 1); g.setColour (col::text); g.setFont (monoFont (10.5f)); g.drawFittedText (altOn() ? d.altName.upToFirstOccurrenceOf (" ", false, false) : d.text (live), box.toNearestInt().reduced (3, 0), Justification::centred, 1, 0.7f);
+        const auto box = body.withSizeKeepingCentre (jmin (110.0f, body.getWidth() - 6), 20); g.setColour (hover ? col::cardHi : col::line); g.fillRoundedRectangle (box, 4); g.setColour (Colours::white.withAlpha (0.05f)); g.drawRoundedRectangle (box.reduced (0.5f), 4, 1); g.setColour (col::text); g.setFont (monoFont (10.5f)); g.drawFittedText (altOn() ? d.altNames[altOn() - 1].upToFirstOccurrenceOf (" ", false, false) : d.text (live), box.toNearestInt().reduced (3, 0), Justification::centred, 1, 0.7f);
     }
     else if (d.scale == Scale::toggle)
     {
@@ -215,10 +215,11 @@ void ParamControl::mouseWheelMove (const MouseEvent& e, const MouseWheelDetails&
     // The wheel scrolls the lane; it changes the value only with Ctrl held
     if (! e.mods.isCtrlDown()) { Component::mouseWheelMove (e, w); return; }
     const int steps = param->def.stepsFn ? param->def.stepsFn() : 0; if (steps > 1) { param->setByUser (param->def.quantise (param->base + (w.deltaY > 0 ? 1.0f : -1.0f) / (float) (steps - 1))); wheelIdle = 15; repaint(); return; }
-    const float s = param->def.scale == Scale::choice ? (w.deltaY > 0 ? 1.0f : -1.0f) / jmax (1.0f, param->def.max) : w.deltaY * (e.mods.isShiftDown() ? 0.02f : 0.12f); setAlt (false); param->setByUser (param->base + s); wheelIdle = 15; repaint();
+    const float s = param->def.scale == Scale::choice ? (w.deltaY > 0 ? 1.0f : -1.0f) / jmax (1.0f, param->def.max) : w.deltaY * (e.mods.isShiftDown() ? 0.02f : 0.12f); setAlt (0); param->setByUser (param->base + s); wheelIdle = 15; repaint();
 }
 
-void ParamControl::setAlt (bool on) { if (auto* a = alt(); a != nullptr && on != altOn()) { if (a->onUserToggle) a->onUserToggle(); a->setBase (on ? 1.0f : 0.0f); } }
+int ParamControl::altOn() const { auto* a = alt(); return a != nullptr ? jmin ((int) a->def.toValue (a->base), param->def.altNames.size()) : 0; }
+void ParamControl::setAlt (int i) { if (auto* a = alt(); a != nullptr && i != altOn()) { if (a->onUserToggle) a->onUserToggle(); a->setBase (a->def.toNorm ((float) i)); } }
 PopupMenu choiceMenu (const ParamDef& d, int cur, std::function<void (int)> pick)
 {
     PopupMenu m, sub; String open; bool ticked = false; auto flush = [&] { if (open.isNotEmpty()) m.addSubMenu (open, sub, true, nullptr, ticked); sub.clear(); open = {}; ticked = false; };
@@ -227,7 +228,7 @@ PopupMenu choiceMenu (const ParamDef& d, int cur, std::function<void (int)> pick
 void ParamControl::showChoices()
 {
     Component::SafePointer<ParamControl> self (this); auto m = choiceMenu (param->def, altOn() ? -1 : (int) param->def.toValue (param->base), [self] (int i) { if (self) self->setCommitted (self->param->def.toNorm ((float) i)); });
-    if (alt() != nullptr) { m.addSeparator(); m.addItem (param->def.altName, true, altOn(), [self] { if (self) { self->setAlt (true); self->ui.rack.commit(); self->repaint(); } }); } m.showMenuAsync (PopupMenu::Options().withTargetComponent (this).withMinimumWidth (getWidth()));
+    if (const auto* gate = node->find ("v27"); alt() != nullptr && (gate == nullptr || gate->base >= 0.5f)) { m.addSeparator(); for (int i = 1; i <= param->def.altNames.size(); ++i) m.addItem (param->def.altNames[i - 1], true, altOn() == i, [self, i] { if (self) { self->setAlt (i); self->ui.rack.commit(); self->repaint(); } }); } m.showMenuAsync (PopupMenu::Options().withTargetComponent (this).withMinimumWidth (getWidth()));
 }
 
 // FL's own menu. An unbound effect/modulator knob is first bound to a free Host Param. A short wait lets Raf's menu close completely and FL see the new name

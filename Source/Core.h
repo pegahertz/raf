@@ -18,7 +18,7 @@ inline juce::String percentText (int v) { return juce::String (v) + "%"; }
 // std::isfinite cannot be trusted under /fp:fast: look at the exponent bits directly
 inline bool finiteBits (float x) { juce::uint32 b; std::memcpy (&b, &x, 4); return (b & 0x7f800000u) != 0x7f800000u; }
 
-constexpr int kStateVersion = 7;     // "version" of the saved rack; what each step changed: the upgrade functions in Rack.cpp
+constexpr int kStateVersion = 8;     // "version" of the saved rack; what each step changed: the upgrade functions in Rack.cpp
 constexpr int kNumHostSlots = 16;    // number of free "Host Param" slots exposed to FL
 constexpr int kNumLanes   = 7;
 constexpr int kNumMacros  = 8;
@@ -76,7 +76,7 @@ struct ParamDef
     juce::StringArray choiceHints;       // long names shown in the menu
     bool showValue = false;              // always show the value under the name
     juce::String twinId;                 // the other knob that does the same job (Hz <-> note): a Host Param drives whichever one is visible
-    juce::String altId, altName;         // a special shape appended to the choice list: kept in a separate switch, so the 0..1 values of old saves and automation do not shift
+    juce::String altId; juce::StringArray altNames;      // choices appended to the list later: kept in a separate setting (0: none of them), so the 0..1 values of old saves and automation do not shift
     juce::String brief;                  // short name under the knob (empty: name)
     juce::StringArray choiceGroups;      // submenu titles of the choice menu; a choice with an empty one stays in the main menu
     bool noMod = false;                  // no modulator or macro can be connected (settings that change the latency)
@@ -136,7 +136,7 @@ struct ParamDef
     ParamDef hide() const { auto d = *this; d.hidden = true; return d; }
     ParamDef fixed() const { auto d = *this; d.noMod = true; return d; }
     ParamDef twin (const char* otherId) const { auto d = *this; d.twinId = otherId; return d; }
-    ParamDef alt (const char* switchId, const char* text) const { auto d = *this; d.altId = switchId; d.altName = text; return d; }
+    ParamDef alt (const char* switchId, juce::StringArray names) const { auto d = *this; d.altId = switchId; d.altNames = std::move (names); return d; }
 };
 
 namespace P

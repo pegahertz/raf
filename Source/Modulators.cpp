@@ -28,7 +28,7 @@ struct Lfo : Modulator
     double ph = 0; float held = 0, nextR = 0, sm = 0; Rng rng; AudioTrigger at; bool first = true; Mseg curve; Mseg::Reader drawn;
     Lfo()
     {
-        add (P::choice ("shape", "Shape", { "Sine", "Tri", "Saw", "Ramp", "Square", "S&H", "Random" }, 0).alt ("mseg", "Custom (MSEG)"));
+        add (P::choice ("shape", "Shape", { "Sine", "Tri", "Saw", "Ramp", "Square", "S&H", "Random" }, 0).alt ("mseg", { "Custom (MSEG)" }));
         add (P::toggle ("sync", "Sync", true));
         add (P::log ("rate", "Rate", 0.02f, 60, 1, "Hz").cond ("sync", 0).twin ("div")); add (P::div ("div", "Rate", 8).cond ("sync", 1).twin ("rate"));
         add (P::choice ("trig", "Trigger", { "Song", "Free", "MIDI", "Audio" }, 0));

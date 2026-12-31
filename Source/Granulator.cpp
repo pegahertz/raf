@@ -55,7 +55,7 @@ void Granulator::spawn (Grain& g, bool useSample, float len, bool frozen, bool o
     }
     else
     {
-        g.rate = speed * dir; pick(); const float reach = g.lobes ? (float) g.lobes / Sinc<8>::scale (speed) + 2 : 4, maxP = (float) d[0].size() - 64, drift = (frozen ? 0.0f : 1.0f) - g.rate; double p = v (pos) * 0.001f * sr + sp * rng.uni() * sr * 0.5;
+        g.rate = speed * dir; pick(); const float reach = g.lobes ? (float) g.lobes / Sinc<8>::scale (speed) + 2 : 4, maxP = (float) d[0].size() - 64, drift = (frozen ? 0.0f : 1.0f) - g.rate, room = maxP - reach - 8; if (std::abs (drift) * len > room) { len = room / std::abs (drift); g.dph = 1.0f / len; } /* a long, fast grain covers more sound than the line holds: it ends in time instead of wrapping into old sound */ double p = v (pos) * 0.001f * sr + sp * rng.uni() * sr * 0.5;
         if (frozen) { const double W = liveSecs * sr; p -= scanPos; p -= std::floor (p / W) * W; } if (drift < 0) p = juce::jmax (p, (double) (-drift * len + reach));      // do not read sound that has not arrived yet
         g.pos = juce::jlimit (4.0, juce::jmax (4.0, (double) (maxP - juce::jmax (0.0f, drift) * len)), p);
     }

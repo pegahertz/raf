@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Raf VERSION 2.6.0 LANGUAGES C CXX)
+project(Raf VERSION 2.7.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -61,6 +61,11 @@ set(RAF_SOURCES
     Source/OutputGuard.cpp
     Source/TimeShaper.cpp
     Source/FxSpace.cpp
+    Source/Fx27Drive.cpp
+    Source/Fx27Filter.cpp
+    Source/Fx27Dynamics.cpp
+    Source/Fx27Space.cpp
+    Source/Fx27Motion.cpp
     Source/TimeTape.cpp
     Source/Spectral.cpp
     Source/ScaleLock.cpp
@@ -119,7 +124,7 @@ target_link_libraries(Raf
 
 # Tests: the same sources as a console application
 juce_add_console_app(RafTests PRODUCT_NAME "RafTests")
-target_sources(RafTests PRIVATE ${RAF_SOURCES} Tests/TestMain.cpp Tests/AutomationTests.cpp Tests/V2Tests.cpp Tests/Phase2Tests.cpp Tests/Phase2Ui.cpp Tests/Phase3Tests.cpp Tests/Phase3Ui.cpp Tests/ValueEntryTests.cpp Tests/Round1Mods.cpp Tests/Round1Dsp.cpp Tests/Round1Ui.cpp Tests/Round2Keys.cpp Tests/Round2Dsp.cpp Tests/Round2Ui.cpp Tests/Round2Safety.cpp Tests/ReleaseTests.cpp Tests/Round3Tests.cpp Tests/Round3Ui.cpp Tests/Round3Cost.cpp Tests/SiteCards.cpp)
+target_sources(RafTests PRIVATE ${RAF_SOURCES} Tests/TestMain.cpp Tests/AutomationTests.cpp Tests/V2Tests.cpp Tests/Phase2Tests.cpp Tests/Phase2Ui.cpp Tests/Phase3Tests.cpp Tests/Phase3Ui.cpp Tests/ValueEntryTests.cpp Tests/Round1Mods.cpp Tests/Round1Dsp.cpp Tests/Round1Ui.cpp Tests/Round2Keys.cpp Tests/Round2Dsp.cpp Tests/Round2Ui.cpp Tests/Round2Safety.cpp Tests/ReleaseTests.cpp Tests/Round3Tests.cpp Tests/Round3Ui.cpp Tests/Round3Cost.cpp Tests/Round4Tests.cpp Tests/ClipFile.cpp Tests/SiteCards.cpp)
 target_include_directories(RafTests PRIVATE Source ThirdParty)
 target_compile_definitions(RafTests PRIVATE
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=0)

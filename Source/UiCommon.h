@@ -104,11 +104,11 @@ private:
     bool modulatable() const { return node->id != kMacroNodeId && ! param->def.noMod; }
     std::vector<Connection*> connections() const;
     juce::Rectangle<float> dotArea (int i) const;
-    void setCommitted (float n) { setAlt (false); param->setByUser (param->def.quantise (n)); ui.rack.commit(); repaint(); }
-    Param* alt() const { return param->def.altId.isEmpty() ? nullptr : node->find (param->def.altId); } bool altOn() const { auto* a = alt(); return a != nullptr && a->base >= 0.5f; } void setAlt (bool);      // Custom in the Shape list
+    void setCommitted (float n) { setAlt (0); param->setByUser (param->def.quantise (n)); ui.rack.commit(); repaint(); }
+    Param* alt() const { return param->def.altId.isEmpty() ? nullptr : node->find (param->def.altId); } int altOn() const; void setAlt (int);      // which appended choice is active (1..), 0: none. Custom in the Shape list, the types of 2.7 in Drive
     void showMenu(); void showChoices(); void editText(); void placeEditor(); void addHostItems (juce::PopupMenu&); void openHostMenu (bool assignFirst);
     Ui& ui; enum Drag { none, value, amount } drag = none; Connection::Ptr dragConn; float startVal = 0, lastY = 0, acc = 0; bool moved = false, hover = false, dropHover = false;
-    float shownBase = -1, shownLive = -1, shownMod = 0, wheelIdle = 0; int shownConns = -1, shownAssign = -1, shownSlot = -1; bool shownAlt = false; juce::String shownText; std::unique_ptr<ValueBox> editor; Cached knob;
+    float shownBase = -1, shownLive = -1, shownMod = 0, wheelIdle = 0; int shownConns = -1, shownAssign = -1, shownSlot = -1, shownAlt = 0; juce::String shownText; std::unique_ptr<ValueBox> editor; Cached knob;
 };
 
 // Modulator/macro source: click = assign mode, drag = drop on a knob

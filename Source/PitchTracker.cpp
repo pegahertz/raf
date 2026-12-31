@@ -37,6 +37,7 @@ bool PitchDetector::push (const float* l, const float* r, int n, float minHz, fl
     // Noise and DC below the searched range create false similarity at every lag
     if (const float f = minHz * 0.6f; ! juce::exactlyEqual (f, highHz)) { const float a = high.z1, b = high.z2; high = design (true, f, 0.7071, rate); high.z1 = a; high.z2 = b; highHz = f; }
 
+    if (r == nullptr) r = l;      // mono
     for (int i = 0; i < n; ++i)
     {
         const float x = low[1].tick (low[0].tick (l != nullptr ? 0.5f * (l[i] + r[i]) : 0.0f));

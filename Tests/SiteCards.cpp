@@ -1,8 +1,9 @@
 // Pictures of single modules for the web site: every card, and the large editors without the rest of the window.
-// RAF_SCENES: "editors", "mods", or "0/4" for a quarter of the cards; nothing for all
+// RAF_SCENES: "editors", "mods", or "0/4" for a quarter of the cards; nothing for all. "clip:proeq" (or spect, grain, tshape): a video of that editor
 #include "ProEqView.h"
 #include "UiKit.h"
 #include "Round3Kit.h"
+#include "SiteClip.h"
 
 namespace
 {
@@ -15,12 +16,12 @@ Scene sceneOf (const String& type)
         { "filter", { { { "cut", 1400 }, { "res", 0.45f }, { "drive", 8 } }, { "cut", "res" } } }, { "ladder", { { { "cut", 620 }, { "res", 0.55f }, { "drive", 14 } }, { "cut" } } },
         { "eq3", { { { "lg", 5 }, { "mg", -4 }, { "hg", 3 } }, { "mg" } } }, { "formant", { { { "vowel", 0.45f }, { "shift", 3 } }, { "vowel" } } },
         { "comb", { { { "freq", 330 }, { "spread", 5 } }, { "freq" } } }, { "reson", { { { "chord", 4 }, { "decay", 2400 } }, { "damp" } } }, { "disp", { { { "amt", 24 }, { "pinch", 3 } }, { "freq" } } },
-        { "dist", { { { "type", 3 }, { "drive", 18 }, { "out", -7 } }, { "drive", "bias" } } }, { "crush", { { { "rate", 7000 }, { "bits", 7 }, { "jit", 0.3f } }, { "rate" } } }, { "erosion", { { { "mode", 2 }, { "amt", 0.55f }, { "freq", 5200 }, { "width", 1.6f } }, { "freq", "amt" } } },
+        { "dist", { { { "type2", 1 }, { "drive", 18 }, { "out", -7 } }, { "drive", "bias" } } }, { "crush", { { { "rate", 7000 }, { "bits", 7 }, { "jit", 0.3f } }, { "rate" } } }, { "erosion", { { { "mode", 2 }, { "amt", 0.55f }, { "freq", 5200 }, { "width", 1.6f } }, { "freq", "amt" } } },
         { "comp", { { { "mode", 1 }, { "thr", -26 }, { "ratio", 6 }, { "gain", 6 } }, { "thr" } } }, { "multi", { { { "depth", 0.7f }, { "lg", 2 } }, { "depth" } } }, { "limit", { { { "gain", 9 }, { "ceil", -1 } }, { "gain" } } },
         { "gate", { { { "thr", -30 }, { "range", -40 } }, { "hold" } } }, { "trans", { { { "att", 0.6f }, { "sus", -0.3f } }, { "att" } } }, { "tgate", { { { "swing", 0.2f } }, { "gate" } } },
-        { "chorus", { { { "depth", 0.55f } }, { "rate" } } }, { "flanger", { { { "fb", 0.7f } }, { "delay" } } }, { "phaser", { { { "stages", 3 } }, { "freq" } } },
+        { "chorus", { { { "depth", 0.55f } }, { "rate" } } }, { "flanger", { { { "fb", 0.7f }, { "tz", 1 } }, { "depth" } } }, { "phaser", { { { "stages", 3 } }, { "freq" } } },
         { "pitch", { { { "semi", 7 }, { "mix", 0.6f } }, { "mix" } } }, { "fshift", { { { "shift", 0.35f } }, { "shift" } } }, { "ring", { { { "freq", 420 } }, { "freq" } } },
-        { "delay", { { { "mode", 1 }, { "fb", 0.55f }, { "duck", 0.4f } }, { "fb" } } }, { "reverb", { { { "size", 0.75f }, { "mix", 0.4f }, { "duck", 0.3f } }, { "mix" } } },
+        { "delay", { { { "mode", 1 }, { "fb", 0.55f }, { "duck", 0.4f } }, { "fb" } } }, { "reverb", { { { "mode", 3 }, { "size", 0.75f }, { "mix", 0.4f }, { "duck", 0.3f } }, { "mix" } } },
         { "grain", { { { "spray", 0.5f }, { "pos", 900 }, { "dens", 45 }, { "pan", 1 }, { "prnd", 0.7f }, { "size", 160 }, { "rev", 0.3f } }, { "pos" } } }, { "vari", { {}, {} } },
         { "tshape", { { { "tpat", 5 }, { "vpat", 3 } }, { "tmix" } } }, { "spect", { { { "scale", 2 }, { "root", 9 }, { "blur", 0.25f }, { "gate", -66 } }, { "blur" } } },
         { "stutter", { { { "on", 1 }, { "decay", 0.3f }, { "pitch", -2 } }, { "gate" } } }, { "revers", { {}, { "mix" } } }, { "tape", { { { "down", 900 } }, { "down" } } },
@@ -65,14 +66,26 @@ void modulators (const File& out)
     }
 }
 
-void editors (const File& out)
+void editors (const File& out, const String& clip = {})      // clip: a video of this editor instead of the pictures
 {
     for (const String type : { "proeq", "spect", "grain", "tshape" })
     {
+        if (clip.isNotEmpty() && clip != type) continue;
         auto p = make(); auto& r = p->rack; auto m = r.addInternal (0, -1, type); apply (*m, sceneOf (type)); const bool eqs = type == "proeq";
         if (auto* q = dynamic_cast<ProEq*> (m.get())) { band (*q, 0, eq::lowCut, 28, 0, 0.707f); band (*q, 1, eq::bell, 62, 1.5f, 2.2f, true, true); band (*q, 2, eq::bell, 330, -3.5f, 1.3f); band (*q, 3, eq::bell, 2600, 3, 1.6f); band (*q, 4, eq::highShelf, 8200, 3.5f, 0.707f); q->param (1, ProEq::range).setValue (-10); q->selected = 1; q->analyzer = 1; }
         r.changed(); r.resetHistory(); p->uiCompact = false; p->uiWidth = 1080; p->uiHeight = 700; Desk d (*p); d.raf().toggleEditor (m.get()); pump (80); auto* e = d.raf().getEditor(); check (e != nullptr, type + ": editor"); if (e == nullptr) continue;
         auto tick = [&] { dynamic_cast<Timer*> (d.ed.get())->timerCallback(); };
+        if (clip.isNotEmpty())
+        {
+            const auto film = [&] (const std::function<void()>& play) { for (int i = 0; i < 125; ++i) { play(); tick(); pump (1); } recordClip (d, *e, out.getChildFile ("e-" + type + ".mp4"), 1.5f, 750000, play, [&] (double x)
+            {
+                const auto wave = [x] (double turns, double at) { return (float) std::sin (MathConstants<double>::twoPi * (turns * x + at)); };
+                if (auto* q = dynamic_cast<ProEq*> (m.get())) { q->param (3, ProEq::freq).setValue (2600 * std::pow (2.0f, 1.1f * wave (1, 0))); q->param (3, ProEq::gain).setValue (3 + 4 * wave (2, 0)); q->param (2, ProEq::gain).setValue (-3.5f - 3 * wave (1, 0)); }
+                if (type == "grain") { m->find ("pos")->setValue (1500 - 1000 * std::cos (6.2831853f * (float) x)); m->find ("spray")->setValue (0.5f + 0.3f * wave (1, 0)); }
+                if (type == "spect") { m->find ("shift")->setValue (3 * wave (1, 0)); m->find ("blur")->setValue (0.25f + 0.2f * wave (2, 0)); }
+            }); };
+            if (eqs) { SideTape t (*p); film ([&] { t.go (3, 0); }); } else { Tape t (*p); film ([&] { t.go (3, sound, 0); }); } continue;
+        }
         if (eqs) { SideTape t (*p); for (int i = 0; i < 190; ++i) { t.go (3, 0); tick(); pump (6); } } else { Tape t (*p); for (int i = 0; i < 190; ++i) { t.go (3, sound, 0); tick(); pump (9); } }
         savePng (e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f), out.getChildFile ("e-" + type + ".png"));
     }
@@ -82,6 +95,7 @@ void editors (const File& out)
 void siteCards (const String& dir)
 {
     const File out (dir); out.createDirectory(); const String want = SystemStats::getEnvironmentVariable ("RAF_SCENES", {});
+    if (want.startsWith ("clip:")) { hostBpm = 120; editors (out, want.substring (5)); return; }
     if (want.isEmpty() || want == "editors") editors (out);
     if (want.isEmpty() || want == "mods") modulators (out);
     if (want != "editors" && want != "mods") cards (out, want.isEmpty() ? 0 : want.getIntValue(), want.isEmpty() ? 1 : want.fromFirstOccurrenceOf ("/", false, false).getIntValue());

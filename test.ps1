@@ -15,9 +15,9 @@ $env:RAF_QUARANTINE = "1"                    # code that touches a deleted objec
 $env:RAF_NO_TIMING = if ($Ci) { "1" } else { "" }      # shared build machines: report CPU load, do not judge it
 
 # Headless: DSP, safety, saving, patches, automation
-$parallel = @("stress 0/4", "stress 1/4", "stress 2/4", "stress 3/4", "quality", "xover", "effects", "engine", "envelope", "theme", "themefolder", "state", "modes 0", "modes 1", "modes 2", "modes 3", "offline", "audit", "patches", "patchsafety", "live", "automation", "mseg", "undo", "ab", "tshape", "autogain", "midside", "sidealign", "proside", "crossmod", "polypitch", "eqsolo", "fuse", "blowup 0/4", "blowup 1/4", "blowup 2/4", "blowup 3/4", "transient", "delta", "valuetext", "presets 0/4", "presets 1/4", "presets 2/4", "presets 3/4")
+$parallel = @("stress 0/4", "stress 1/4", "stress 2/4", "stress 3/4", "quality", "xover", "effects", "engine", "envelope", "theme", "themefolder", "state", "modes 0", "modes 1", "modes 2", "modes 3", "offline", "audit", "patches", "patchsafety", "live", "automation", "mseg", "undo", "ab", "tshape", "autogain", "midside", "sidealign", "proside", "crossmod", "polypitch", "eqsolo", "fuse", "blowup 0/4", "blowup 1/4", "blowup 2/4", "blowup 3/4", "transient", "delta", "valuetext", "presets 0/4", "presets 1/4", "presets 2/4", "presets 3/4", "level27")
 # Headless as well, but they measure CPU time: one at a time unless timing is off
-$timed = @("host", "proeq", "eqduck", "ottsmooth", "linsplit", "guard", "pitch", "compmodes", "scalelock", "erosion", "ott", "ottonset", "match")
+$timed = @("host", "proeq", "eqduck", "ottsmooth", "linsplit", "guard", "pitch", "compmodes", "scalelock", "erosion", "ott", "ottonset", "match", "fixes27", "drive27", "limit27", "reverb27", "filter27", "motion27")
 # Need a desktop: pictures can be drawn side by side; mouse, focus and window tests cannot
 $pictures = @("ui", "phase2shots", "phase3shots", "round1shots", "round2shots", "round3shots") | ForEach-Object { "$_ `"$Out\ui`"" }
 $desktop = @("mouse", "msegui", "phase2ui", "phase3ui", "round1ui", "round2ui", "round3ui", "flkeys", "valueui `"$Out\ui`"", "hostmenu", "automationvst `"$vst`"", "valuevst `"$vst`"")
@@ -27,7 +27,7 @@ $side = @(); $alone = @()
 if ($Ci) { $side = $parallel + $timed }
 else {
     if (-not $OnlyHosted) { $side = $parallel + $pictures; $alone = $timed + $desktop + @("focus `"$($Hosted[0])`"") }
-    $side += $Hosted | ForEach-Object { "hosted `"$_`""; "abvst `"$_`""; "valuehosted `"$_`"" }
+    $side += $Hosted | ForEach-Object { "hosted `"$_`""; "abvst `"$_`""; "valuehosted `"$_`""; "hosted27 `"$_`"" }
 }
 $side += $Extra
 

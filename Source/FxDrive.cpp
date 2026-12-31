@@ -1,5 +1,5 @@
 #include "Loudness.h"
-#include "FxBase.h"
+#include "Fx27.h"
 
 using namespace dsp;
 
@@ -91,4 +91,4 @@ struct Drive : Fx
 };
 } // namespace
 
-Module* makeDrive() { return new Drive(); }
+Fx* makeDrive26() { return new Drive(); }

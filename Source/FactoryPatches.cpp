@@ -100,7 +100,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
             const int a = fx (r, 0, "comp", { { "thr", -20 }, { "ratio", 3 }, { "att", 15 }, { "gain", 2 } }); fx (r, 1, "comp", { { "thr", -22 }, { "ratio", 2.5f }, { "gain", 2 } }); const int c = fx (r, 2, "trans", { { "att", 0.1f } }), h = fx (r, 3, "dist", { { "type", 7 }, { "drive", 4 }, { "out", -3 } });
             const int o = fx (r, 4, "multi", { { "depth", 0.15f } }), k = fx (r, 4, "limit", { { "gain", 0 } });
             macro (r, 0, "OTT", 0.35f); macro (r, 1, "Air", 0.3f); macro (r, 2, "Snap", 0.3f); macro (r, 3, "Loud", 0.1f);
-            r.connect (M (0), o, "depth", 0.7f); r.connect (M (0), a, "thr", -0.15f); r.connect (M (1), r.lane (3).id, "gain", 0.12f); r.connect (M (1), h, "drive", 0.25f); r.connect (M (2), c, "att", 0.4f); r.connect (M (3), k, "gain", 0.25f); } },
+            r.connect (M (0), o, "depth", 0.7f); r.connect (M (0), a, "thr", -0.15f); r.connect (M (1), r.lane (3).id, "gain", 0.12f); r.connect (M (1), h, "drive", 0.25f); r.connect (M (2), c, "att", 0.46f); r.connect (M (3), k, "gain", 0.25f); } },
 
         { "Parallel Destroyer", "Multiband", "Three filtered lanes destroyed in parallel, glued by OTT", [] (Rack& r) {
             fx (r, 0, "filter", { { "type", 0 }, { "cut", 160 } }); fx (r, 0, "dist", { { "type", 1 }, { "drive", 8 }, { "out", -4 } });

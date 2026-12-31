@@ -62,7 +62,7 @@ std::vector<TimeShaper::Pattern> makeVolume()
 }
 ParamDef list (const char* id, const char* name, int which, const char* swap)
 {
-    juce::StringArray n, g; for (auto& p : TimeShaper::patterns (which)) { n.add (p.name); g.add (p.group); } auto d = P::choice (id, name, n, 0).alt (swap, "Custom (draw)"); d.choiceGroups = g; return d;
+    juce::StringArray n, g; for (auto& p : TimeShaper::patterns (which)) { n.add (p.name); g.add (p.group); } auto d = P::choice (id, name, n, 0).alt (swap, { "Custom (draw)" }); d.choiceGroups = g; return d;
 }
 } // namespace
 

@@ -10,7 +10,7 @@
 
 Raf runs up to seven effect lanes in series, in parallel, split into 3-4 frequency bands or split into Mid and Side. It has 34 built-in modules, loads your own VST3 effects next to them, and lets eight macros and up to 24 modulators move almost every knob. 26 of the 34 modules add no latency.
 
-Version 2.6.0 · [Website](https://pegahertz.github.io/raf/) · [Download](https://github.com/pegahertz/raf/releases/latest) · [User manual](https://pegahertz.github.io/raf/manual.html) · [Türkçe](README.tr.md)
+Version 2.7.0 · [Website](https://pegahertz.github.io/raf/) · [Download](https://github.com/pegahertz/raf/releases/latest) · [User manual](https://pegahertz.github.io/raf/manual.html) · [Türkçe](README.tr.md)
 
 ## What it does in FL Studio
 
@@ -20,7 +20,7 @@ Version 2.6.0 · [Website](https://pegahertz.github.io/raf/) · [Download](https
 - **FL theme sync.** Raf can take its colours from the FL Studio theme in use, or from any `.flstheme` file.
 - **Keyboard.** Space starts and stops FL while Raf has the focus. Ctrl+Z and Ctrl+Y undo and redo in Raf.
 - **Modulation.** LFO with a drawable shape, Envelope, Follower, Step Seq, Pitch Tracker and MIDI. Targets are the knobs of the modules and of hosted VST3 effects, lane Gain, Pan and Mix, the Multiband split points, Dry/Wet, Output and the modulators themselves.
-- **Low latency.** Measured at 48 kHz: 26 modules add 0 samples, Drive, Filter and Ladder Filter 6 samples, Time Shaper and Time / Tape 40, Limiter 63. Only Spectral FX (43 ms) and the Poly modes of Pitch Shifter (150 ms) are slow; its Classic mode adds nothing. Linear Phase in Pro EQ and Multiband is optional.
+- **Low latency.** Measured at 48 kHz: 26 modules add 0 samples, Drive, Filter and Ladder Filter 6 samples, Time Shaper and Time / Tape 40, Limiter 87 (1.8 ms, True Peak included). Thru-Zero in Flanger is a choice and adds 96. Only Spectral FX (43 ms) and the Poly modes of Pitch Shifter (150 ms) are slow; its Classic mode adds nothing. Linear Phase in Pro EQ and Multiband is optional.
 - **Live mode.** One button for playing and recording: Pitch Shifter plays in Classic, linear phase becomes minimum phase, Spectral FX and Protect step aside. A rack with 248 ms of latency plays with 0.1 ms. No setting changes, and FL renders with the full engines.
 - **Pro EQ made for the mouse.** Pull a new band out of the curve, see what a double-click would add before you click, drag Range beside the node. Dynamic bands duck to the sidechain (Full or Band), drawn in the spectrum as its own line. Auto Release is back within 30 ms of a short hit and slower after long passages.
 - **Monitoring.** Latency-aligned Delta on every module and on the output, one-shot loudness Match, oscilloscope with correlation meter, X/Y pad for two macros.
@@ -58,35 +58,37 @@ To add a patch or a downloaded pack, click the patch name (**Patch Browser**), t
 | Module | Method | Oversampling / anti-aliasing | Known limits |
 |---|---|---|---|
 | Filter | SVF 12-24 dB, ZDF ladder, 3-band formant; tanh drive in front | Drive: 2x, 4x in a render, ADAA | The ladder type saturates at 1x; use Ladder Filter for high drive |
-| Ladder Filter | 4-pole ZDF ladder, tanh in the feedback path | Whole filter 2x, 4x in a render | Above +24 dB of drive aliasing can be heard live |
+| Ladder Filter | 4-pole ZDF ladder, tanh in every stage, solved in two passes per sample. Sings as a clean sine at full Reso | Whole filter 2x, 4x in a render | Above +24 dB of drive aliasing can be heard live |
 | 3-Band EQ | SVF shelf, bell, shelf | Not needed (linear) | Curves narrow close to Nyquist |
 | Pro EQ | 12 bands. Matched biquads after Vicanek; partitioned FFT convolution in Linear Phase | Not needed (linear) | At most 0.9 dB off the analogue curve at 18 kHz. Linear Phase can pre-ring on kicks and adds 32 / 53 / 96 ms |
-| Formant Filter | 4 parallel band-pass filters, moving between 5 vowels | Not needed | Fixed vowel table, not a model of the vocal tract |
+| Formant Filter | 4 parallel band-pass filters summed with alternating signs, a bandwidth of its own for each formant, moving between 5 vowels | Not needed | Fixed vowel table, not a model of the vocal tract |
 | Comb Filter | Cubic read, damped feedback | 1x tanh as a ceiling | Saturates only at very high level |
 | Resonator | 4 tuned delay lines (Karplus-Strong type) | Not needed | The cubic read dulls very high notes |
 | Disperser | 4-32 second-order all-passes in series | Not needed | |
-| Drive | 9 curves, 1-3 stages, tilt, DC blocker | 1x / 2x / 4x / Auto, polyphase IIR | No ADAA. Hard at +24 dB with 2x: folded components at -19 dB |
+| Drive | 12 curves, 1-3 stages, tilt, DC blocker | First-order ADAA with exact antiderivatives, on top of 1x / 2x / 4x / Auto (polyphase IIR) | 7 kHz sine at +30 dB with 2x: folded components at -42 to -52 dB, Rectify -24 dB, Fold and Sine -15 dB (choose 4x). Crush has no ADAA |
 | Bitcrush | Sample and hold, quantisation | None | Aliasing is the effect |
 | Erosion | Audio-rate modulation of a delay shorter than 1 ms, by a sine, noise or stereo noise | None | The cubic read softens slightly above 6 kHz |
 | Compressor | Clean: feed-forward VCA. FET: 1176-style feedback detector, 20 µs fastest attack. Opto: LA-2A-style RMS detector with two-stage release. SC HPF 24 dB/oct | None (1x) | Models of the behaviour, not of the circuits. No look-ahead |
 | Multiband OTT | 3 bands LR4, upward and downward compression. Band gains glide (0.3 / 0.7 ms) and the lifted part has a soft ceiling, so the gain itself does not click | None (1x) | Fixed ratios |
-| Limiter | 63 samples look-ahead, sliding minimum and average | None | Limits sample peaks; for true peak use Protect > TP Limit |
+| Limiter | 1 ms look-ahead, monotonic queue, two-stage release. True Peak reads the wave between the samples at 4x | 4x detector (48-tap Kaiser sinc) | True Peak keeps 0.45 dB in reserve below the ceiling |
 | Gate | Peak gate with hysteresis and hold | None | No look-ahead |
-| Transient Shaper | Difference of a fast and a slow envelope | None | No look-ahead |
+| Transient Shaper | Separate detectors for Attack and Sustain | None | No look-ahead |
 | Trance Gate | 16 steps locked to the tempo | Not needed | |
-| Chorus / Flanger / Phaser | 3 voices / cubic read / 2-12 first-order all-passes | 1x tanh in the feedback of Flanger and Phaser | Saturate a little at high feedback |
+| Chorus / Flanger / Phaser | 3 voices, each with its own rate / cubic read, optional Thru-Zero / 2-12 first-order all-passes | 1x tanh in the feedback of Flanger and Phaser | Saturate a little at high feedback. Chorus rounds off the top of the wet sound |
 | Pitch Shifter, Poly | Phase-locked STFT (signalsmith-stretch) | Not needed | 150 ms latency, reported to FL. Sharp hits spread a little |
 | Pitch Shifter, Classic | Two overlapping read heads, no latency | 8th-order low-pass when shifting up | Chords and short grains tremble |
 | Frequency Shifter | IIR Hilbert pair, single sideband | None | Highs pushed past Nyquist fold back |
 | Ring Mod | Sine, triangle, square or sidechain | Square: polyBLEP | Sidebands above Nyquist fold back |
 | Delay | Stereo, ping-pong, tape; reverse read | 1x tanh | Repeats saturate at high level |
-| Reverb | 8-line feedback delay network, Hadamard matrix | Not needed | Pitch slides while Size is moved |
+| Reverb | 8-line feedback delay network, Hadamard matrix, a separate LFO for each line, early reflections. Hall, Plate, Room, Shimmer | Not needed | Pitch slides while Size is moved. The octave in Shimmer comes from two read heads, so it flutters slightly |
 | Granulator | Up to 64 grains, live input or a sound file | Band-limited sinc when pitched up | Dense, high clouds use a lighter kernel live, never in a render |
 | Spectral FX | 2048-point STFT: freeze, blur, shift, formant, gate; lock to 13 scales and chords | Not needed | 2047 samples latency. Hits spread |
 | Time Shaper | Two drawn curves drive a read head and a level, locked to the bar | Band-limited sinc | 40 samples latency, 4 bars at most |
 | Time / Tape | Variable speed read head | Band-limited sinc | 40 samples latency |
-| Stutter / Reverser / Tape Stop | Tempo-synced repeat / backwards slices / slowing read head | None | Linear read; Tape Stop loses some treble as it stops |
+| Stutter / Reverser / Tape Stop | Tempo-synced repeat / backwards slices / slowing read head | Cubic read; Stutter uses a band-limited sinc when pitched up | Reverser is 1 dB down at 12 kHz between two samples |
 | Gain / Stereo | Gain, pan, invert / width, Mid and Side level, Haas, bass mono | Not needed | |
+
+Projects saved before 2.7 open with the engines of their own version and sound the same. To give a module its 2.7 engine, right-click the card's title and choose **New sound engine**.
 
 Latency is reported to FL Studio and compensated there. The reported value is the sum of all lanes, so changing the routing never moves the song; with latency in several parallel lanes it is higher than strictly needed.
 

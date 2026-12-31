@@ -1,5 +1,5 @@
 #include "Loudness.h"
-#include "FxBase.h"
+#include "Fx27.h"
 #include "ValueText.h"
 #include "LiveTap.h"
 #include "SmoothOtt.h"
@@ -293,4 +293,4 @@ struct Limiter : Fx
 
 Module* makeCompressor() { return new Compressor(); }
 Module* makeMultiband()  { return new Multiband(); }
-Module* makeLimiter()    { return new Limiter(); }
+Fx* makeLimiter26()      { return new Limiter(); }

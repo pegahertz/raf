@@ -180,6 +180,8 @@ HostedModule::HostedModule() { type = "vst3"; }
 HostedModule::~HostedModule()
 {
     window.reset(); closeEmbed();
+    // The knobs hold functions that point at the plugin's own parameters. A knob that something else still holds must not reach into the deleted plugin
+    *alive = false; params.clear();
     if (inst != nullptr) { inst->removeListener (this); for (auto* p : inst->getParameters()) p->removeListener (this); inst->releaseResources(); inst.reset(); }
 }
 
@@ -219,18 +221,18 @@ juce::String HostedModule::load (const juce::PluginDescription& d, double sr, bo
     if (layout.outputBuses.size() > 0) layout.outputBuses.getReference (0) = juce::AudioChannelSet::stereo();
     p->setBusesLayout (layout);
 
-    inst = std::move (p); desc = use; inst->setPlayHead (&playHead); inst->addListener (this);
-    const auto& ps = inst->getParameters(); isDriven = std::make_unique<std::atomic<bool>[]> ((size_t) ps.size() + 1); inGesture = std::make_unique<std::atomic<bool>[]> ((size_t) ps.size() + 1);
-    int shown = 0; params.clear();
+    *alive = false; alive = std::make_shared<std::atomic<bool>> (true); params.clear(); numDriven = 0; anyOwed = false; inst = std::move (p); desc = use; inst->setPlayHead (&playHead); inst->addListener (this);
+    const auto& ps = inst->getParameters(); isDriven = std::make_unique<std::atomic<bool>[]> ((size_t) ps.size() + 1); inGesture = std::make_unique<std::atomic<bool>[]> ((size_t) ps.size() + 1); owed = std::make_unique<std::atomic<bool>[]> ((size_t) ps.size() + 1);
+    int shown = 0;
     for (int i = 0; i < ps.size(); ++i)
     {
         auto* q = ps[i]; ParamDef pd; pd.name = q->getName (40); pd.def = q->getDefaultValue();
         if (auto* h = dynamic_cast<juce::HostedAudioProcessorParameter*> (q)) pd.id = h->getParameterID(); else pd.id = juce::String (i);
-        pd.textFn = [q] (float v) { auto t = q->getText (v, 24).trim(); const auto u = q->getLabel(); return u.isEmpty() || t.endsWithIgnoreCase (u) ? t : t + " " + u; };
+        pd.textFn = [q, there = alive] (float v) { if (! *there) return juce::String (v, 2); auto t = q->getText (v, 24).trim(); const auto u = q->getLabel(); return u.isEmpty() || t.endsWithIgnoreCase (u) ? t : t + " " + u; };
         auto* np = new Param (pd); np->base = q->getValue(); np->live = q->getValue();
         const bool usable = q->isAutomatable() && ! pd.name.containsIgnoreCase ("bypass") && ! pd.name.startsWithIgnoreCase ("MIDI CC") && pd.name.isNotEmpty();
         np->exposed = usable && shown < 8; if (np->exposed) ++shown;
-        np->onBaseChanged = [this, i, q] (float v) { stateDirty = true; if (! isDriven[(size_t) i]) q->setValueNotifyingHost (v); };
+        np->onBaseChanged = [this, i, q, there = alive] (float v) { if (! *there) return; stateDirty = true; if (! isDriven[(size_t) i]) q->setValueNotifyingHost (v); };
         params.add (np); q->addListener (this);
     }
     mixIndex = params.size(); mixCur = 1; params.add (new Param (P::pct ("raf_mix", "Mix", 1)));
@@ -277,7 +279,18 @@ void HostedModule::process (float* l, float* r, int n, const ChunkInfo& ci)
 void HostedModule::automate (int p, float v)
 {
     auto* q = params.getObjectPointerUnchecked (p); if (std::abs (q->base.load (std::memory_order_relaxed) - v) < 1.0e-6f) return; q->base.store (v);
-    if (p == mixIndex || inst == nullptr) return; stateDirty = true; if (! isDriven[(size_t) p]) { inst->getParameters().getUnchecked (p)->setValue (v); q->live.store (v); }
+    if (p == mixIndex || inst == nullptr) return; stateDirty = true; if (isDriven[(size_t) p]) return; q->live.store (v); if (! send (p, v)) { owed[(size_t) p] = true; anyOwed = true; }
+}
+
+// The plugin's settings may be loading on the message thread at this moment. The audio thread does not wait for that: the value goes out with a later chunk
+bool HostedModule::send (int p, float v)
+{
+    const juce::ScopedTryLock sl (inst->getCallbackLock()); if (! sl.isLocked()) return false; inst->getParameters().getUnchecked (p)->setValue (v); return true;
+}
+void HostedModule::sendOwed()
+{
+    if (inst == nullptr || ! anyOwed.exchange (false)) return;
+    for (int p = 0; p < mixIndex; ++p) if (owed[(size_t) p].exchange (false) && ! isDriven[(size_t) p] && ! send (p, params.getObjectPointerUnchecked (p)->base.load())) { owed[(size_t) p] = true; anyOwed = true; return; }
 }
 
 void HostedModule::beginMod (float dt)
@@ -292,7 +305,7 @@ void HostedModule::modulate (int p, float target)
     Driven* d = nullptr; for (int i = 0; i < numDriven; ++i) if (driven[(size_t) i].param == p) { d = &driven[(size_t) i]; break; }
     if (d == nullptr) { if (numDriven >= kMaxDriven) return; d = &driven[(size_t) numDriven++]; *d = { p, target, -1.0f, false }; isDriven[(size_t) p] = true; }
     d->seen = true; d->z += (target - d->z) * (1 - std::exp (-modDt / 0.012f));
-    if (sendNow && std::abs (d->z - d->sent) > 1.0e-4f) { d->sent = d->z; inst->getParameters().getUnchecked (p)->setValue (d->z); }
+    if (sendNow && std::abs (d->z - d->sent) > 1.0e-4f && send (p, d->z)) d->sent = d->z;
     params.getObjectPointerUnchecked (p)->live.store (d->z);
 }
 
@@ -302,8 +315,7 @@ void HostedModule::endMod()
     {
         auto& d = driven[(size_t) i]; if (d.seen) continue;
         // The connection was removed: put the control back where the user set it
-        const float b = params.getObjectPointerUnchecked (d.param)->base.load(); isDriven[(size_t) d.param] = false;
-        inst->getParameters().getUnchecked (d.param)->setValue (b); d = driven[(size_t) --numDriven];
+        if (! send (d.param, params.getObjectPointerUnchecked (d.param)->base.load())) continue; isDriven[(size_t) d.param] = false; d = driven[(size_t) --numDriven];
     }
 }
 

@@ -122,9 +122,9 @@ void Rack::orderMods (Graph& g) const
     }
 }
 
-void Rack::buildGraph()
+void Rack::buildGraph (bool rendering)
 {
-    const juce::ScopedLock ml (modelLock); bindHostSlots(); const bool fast = wantsLive();
+    const juce::ScopedLock ml (modelLock); if (! rendering) bindHostSlots(); const bool fast = wantsLive();
     Graph::Ptr g = new Graph(); int laneLat[kNumLanes] {}; juce::uint64 modes = 0;
     for (int i = 0; i < kNumLanes; ++i)
     {
@@ -177,7 +177,7 @@ void Rack::buildGraph()
     g->bands = bands; g->layout = (juce::uint64) bands | (g->lin != nullptr ? 1u << 20 : 0u) | (juce::uint64) (guard != nullptr ? guard->mode : 0) << 21 | modes << 24; for (int i = bands; i < kNumLanes; ++i) if (g->lanes[i].link) g->layout |= 16u << i; g->split = makeNode (split.get()); g->master = makeNode (master.get()); g->macros = makeNode (macros.get()); g->masterDry = getDelay (999, g->latency);
     Graph::Ptr old; { const juce::SpinLock::ScopedLockType sl (graphLock); old = current; current = g; }
     liveBuilt = fast; if (old != nullptr) retired.push_back (old);
-    if (const int all = g->latency + guardLatency(); all != latency) { latency = all; if (onLatencyChanged) onLatencyChanged (latency); }
+    if (const int all = g->latency + guardLatency(); all != latency) { latency = all; if (rendering) latencyOwed = true; else if (onLatencyChanged) onLatencyChanged (latency); }
 }
 // Does the phase mode or the protection differ from the one in the built graph (knob, automation, undo)
 bool Rack::configStale() const
@@ -195,6 +195,7 @@ void Rack::collectGarbage()
 
 void Rack::timerCallback()
 {
+    if (latencyOwed.exchange (false) && onLatencyChanged) onLatencyChanged (latency);
     if (pending != nullptr) { if (muted || juce::Time::getMillisecondCounter() - switchStart > 300) flushSwitch(); return; }
     bool dirty = false;
     for (auto* l : lanes) for (auto* m : l->modules) if (auto* h = dynamic_cast<HostedModule*> (m)) if (h->latencyDirty.exchange (false)) dirty = true;
@@ -441,7 +442,7 @@ static juce::ValueTree upgradeQuality (const juce::ValueTree& in)
 }
 
 // Version 5 gave the Pitch Shifter its Poly engine and Multiband OTT smooth crossovers; version 6 gave OTT the clean upward follower; version 7 gave OTT its
-// smooth gain and the dynamic bands of Pro EQ a new detector, Auto Release and a sidechain that is heard in full.
+// smooth gain and the dynamic bands of Pro EQ a new detector, Auto Release and a sidechain that is heard in full; version 8 gave thirteen effects a second engine (Fx27.h).
 // Older modules lack the switch and open with the engine they were made with; newly added ones start with the new engine
 static juce::ValueTree upgradeEngines (const juce::ValueTree& in)
 {
@@ -450,6 +451,7 @@ static juce::ValueTree upgradeEngines (const juce::ValueTree& in)
     {
         std::vector<Engine> e { { "pitch", "p_mode", 0 }, { "multi", "p_smooth", 0 }, { "multi", "p_linenv", 0 }, { "multi", "p_safe", 0 } };
         for (int b = 1; b <= 12; ++b) { const auto id = "p_b" + juce::String (b) + "_"; e.push_back ({ "proeq", id + "ra", 0 }); e.push_back ({ "proeq", id + "scm", 1 }); e.push_back ({ "proeq", id + "det", 0 }); }
+        for (auto* type : { "dist", "limit", "reverb", "delay", "formant", "ladder", "chorus", "flanger", "phaser", "trans", "stutter", "revers", "tape" }) e.push_back ({ type, "p_v27", 0 });
         return e;
     }();
     auto t = in; bool copied = false;
@@ -658,10 +660,11 @@ static float peakOf (const float* a, const float* b, int n) { float p = 0; for (
 void Rack::take() { audioGraph = current; for (auto& gl : audioGraph->lanes) for (auto& gm : gl.modules) gm.m->adopt (gm.cfg.get()); }
 
 // A host may announce a render only with its first block. A render has time: the full engines are built right here, on the render thread, so that
-// not a single sample is rendered with the live ones. This is the only place where processing waits for a lock or allocates, and it never happens while playing
+// not a single sample is rendered with the live ones. This is the only place where processing waits for a lock or allocates, and it never happens while playing.
+// The host is told nothing from here: the new latency goes out with the next timer tick, on the message thread
 void Rack::leaveLive()
 {
-    buildGraph(); const juce::SpinLock::ScopedLockType sl (graphLock); if (current == nullptr) return;
+    buildGraph (true); const juce::SpinLock::ScopedLockType sl (graphLock); if (current == nullptr) return;
     take(); modeLat = current->latency; modeFade = 1; modeHold = modeDrain = 0; modeOut = false; declick.armed = true;
     for (auto& gl : audioGraph->lanes) for (auto& gm : gl.modules) if (gm.m->swappedInLive() && ! gm.m->bypass) { gm.m->reset(); gm.m->wetFade = 1; gm.m->warm = 0; gm.m->rested = false; gm.m->snapParams = true; }
 }
@@ -895,7 +898,7 @@ void Rack::processModule (Graph& g, GraphModule& gm, float* l, float* r, int n, 
         const float* src = modVals[o / kChunk]; float mix0 = 1, mix1 = 1;
         if (gm.hosted != nullptr)
         {
-            auto& h = *gm.hosted; h.beginMod ((float) (len / sampleRate)); float mixT = h.mixIndex >= 0 ? h.params.getObjectPointerUnchecked (h.mixIndex)->base.load (std::memory_order_relaxed) : 1.0f;
+            auto& h = *gm.hosted; h.sendOwed(); h.beginMod ((float) (len / sampleRate)); float mixT = h.mixIndex >= 0 ? h.params.getObjectPointerUnchecked (h.mixIndex)->base.load (std::memory_order_relaxed) : 1.0f;
             for (size_t i = 0; i < gm.conns.size();) { const int p = gm.conns[i].param; float x = h.params.getObjectPointerUnchecked (p)->base.load(); for (; i < gm.conns.size() && gm.conns[i].param == p; ++i) x += gm.conns[i].c->amount.load() * src[gm.conns[i].src]; if (p == h.mixIndex) mixT = juce::jlimit (0.0f, 1.0f, x); else h.modulate (p, juce::jlimit (0.0f, 1.0f, x)); }
             h.endMod(); mix0 = h.mixCur; mix1 = h.mixCur = std::abs (mixT - h.mixCur) < 1.0e-4f ? mixT : mixT + (h.mixCur - mixT) * std::exp (-(float) (len / sampleRate) / 0.01f); if (h.mixIndex >= 0) h.params.getObjectPointerUnchecked (h.mixIndex)->live.store (mix1, std::memory_order_relaxed);
         }

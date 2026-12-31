@@ -123,6 +123,7 @@ PopupMenu ModuleCard::menu()
     if (auto* s = module->type == "multi" ? module->find ("smooth") : nullptr; s != nullptr && s->base < 0.5f) m.addItem ("Smooth crossover sweeps (made before v2.4)", [self, s = Param::Ptr (s)] { if (self) { s->setBase (1); self->ui.rack.commit(); } });
     if (auto* s = module->type == "multi" ? module->find ("linenv") : nullptr; s != nullptr && s->base < 0.5f) m.addItem ("Clean upward onset (made before v2.5)", [self, s = Param::Ptr (s)] { if (self) { s->setBase (1); self->ui.rack.commit(); } });
     if (auto* s = module->type == "multi" ? module->find ("safe") : nullptr; s != nullptr && s->base < 0.5f) m.addItem ("Smooth gain, no crackle (made before v2.6)", [self, s = Param::Ptr (s)] { if (self) { s->setBase (1); self->ui.rack.commit(); } });
+    if (auto* s = hosted == nullptr ? module->find ("v27") : nullptr; s != nullptr && s->base < 0.5f) m.addItem ("New sound engine (made before v2.7)", [self, s = Param::Ptr (s)] { if (self) { s->setBase (1); self->ui.rack.commit(); } });
     if (hosted == nullptr) m.addItem ("Reset all settings", [self] { if (! self) return; for (auto* p : self->module->params) p->setBase (p->defaultNorm()); self->ui.rack.commit(); });
     m.addSeparator(); m.addItem ("Remove", [self] { if (! self) return; auto& r = self->ui.rack; const int id = self->module->id; r.removeModule (id); r.commit(); }); return m;
 }

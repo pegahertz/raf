@@ -1,4 +1,4 @@
-#include "FxBase.h"
+#include "Fx27.h"
 
 using namespace dsp;
 
@@ -14,13 +14,13 @@ struct Ducker
 
 struct Delay : Fx
 {
-    enum { sync, time, div, offset, fb, mode, rev, glide, lowcut, highcut, wobble, duck, mixp }; enum { stereo, pingpong, tape };
+    enum { sync, time, div, offset, fb, mode, rev, glide, lowcut, highcut, wobble, duck, mixp, since27 }; enum { stereo, pingpong, tape };
     DelayLine d[2]; OnePole lc[2], hc[2], tl[2]; float cur[2] { -1, -1 }, ph[2] {}, rp[2] {}, rv = 0; Ducker dk; Ramp fbR, md, dkR;
     Delay()
     {
         add (P::toggle ("sync", "Sync", true)); add (P::log ("time", "Time", 1, 2000, 300, "ms").cond ("sync", 0).twin ("div")); add (P::div ("div", "Time", 10).cond ("sync", 1).twin ("time")); add (P::lin ("ofs", "R Offset", -0.5f, 0.5f, 0, "%"));
         add (P::lin ("fb", "Feedback", 0, 1.1f, 0.4f, "%")); add (P::choice ("mode", "Mode", { "Stereo", "Ping-Pong", "Tape" }, 0)); add (P::toggle ("rev", "Reverse", false)); add (P::log ("glide", "Glide", 5, 2000, 80, "ms"));
-        add (P::log ("lc", "Low Cut", 20, 2000, 80, "Hz")); add (P::log ("hc", "High Cut", 500, 20000, 8000, "Hz")); add (P::pct ("mod", "Wobble", 0)); add (P::pct ("duck", "Duck", 0)); add (P::pct ("mix", "Mix", 0.35f));
+        add (P::log ("lc", "Low Cut", 20, 2000, 80, "Hz")); add (P::log ("hc", "High Cut", 500, 20000, 8000, "Hz")); add (P::pct ("mod", "Wobble", 0)); add (P::pct ("duck", "Duck", 0)); add (P::pct ("mix", "Mix", 0.35f)); add (P::toggle ("v27", "2.7 Engine", true).fixed().hide());
     }
     void init() override { for (auto& x : d) x.prepare ((int) (8 * sr)); dk.set (sr); for (auto& x : tl) x.setHz (6500, sr); }
     void clear() override { for (int c = 0; c < 2; ++c) { d[c].reset(); lc[c].reset(); hc[c].reset(); tl[c].reset(); cur[c] = -1; ph[c] = rp[c] = 0; } rv = on (rev) ? 1.0f : 0.0f; dk.env = 0; fbR.reset(); md.reset(); dkR.reset(); }
@@ -33,6 +33,7 @@ struct Delay : Fx
     void process (float* l, float* r, int n, const ChunkInfo& ci) override
     {
         const float maxD = (float) d[0].size() * 0.49f, T = on (sync) ? (float) (SyncDiv::beats (ch (div)) * ci.samplesPerBeat()) : v (time) * 0.001f * (float) sr; const float tg[2] { juce::jlimit (1.0f, maxD, T), juce::jlimit (1.0f, maxD, T * (1 + v (offset))) };
+        if (on (since27)) { fx27::delay ({ d, lc, hc, tl, cur, ph, rp, &rv, dk.env, dk.ea, dk.er, fbR, md, dkR }, { { tg[0], tg[1] }, ch (mode), on (rev), v (fb), v (glide), v (lowcut), v (highcut), v (wobble), v (duck) }, { sr, wet, v (mixp) }, l, r, n); return; }
         for (int c = 0; c < 2; ++c) { if (cur[c] < 0) cur[c] = tg[c]; lc[c].setHz (v (lowcut), sr); hc[c].setHz (v (highcut), sr); }
         const int m = ch (mode); const float gl = timeCoef (v (glide), sr), rt = on (rev) ? 1.0f : 0.0f, rs = 1.0f / (0.012f * (float) sr); fbR.to (v (fb), n); wet.to (v (mixp), n); dkR.to (v (duck), n); md.to ((v (wobble) + (m == tape ? 0.12f : 0.0f)) * 0.004f * (float) sr, n);
         for (int i = 0; i < n; ++i)
@@ -102,4 +103,4 @@ struct Reverb : Fx
 } // namespace
 
 Module* makeDelay()  { return new Delay(); }
-Module* makeReverb() { return new Reverb(); }
+Fx* makeReverb26()   { return new Reverb(); }

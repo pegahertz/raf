@@ -55,6 +55,7 @@ struct HostedModule : Module,
     void beginMod (float dtSeconds);
     void modulate (int paramIndex, float target);
     void endMod();
+    void sendOwed();                                    // values that could not go out because the plugin was busy (audio thread, every chunk)
     void automate (int paramIndex, float value);        // FL automation (audio thread)
     int  mixIndex = -1; float mixCur = 1;               // the Mix knob on the card comes after the plugin's own parameters
 
@@ -90,8 +91,9 @@ private:
     struct Driven { int param = -1; float z = 0, sent = -1; bool seen = false; };
     static constexpr int kMaxDriven = 64;
     std::array<Driven, kMaxDriven> driven; int numDriven = 0;
-    float modDt = 0, sinceSend = 0; bool sendNow = false;
-    std::unique_ptr<std::atomic<bool>[]> isDriven, inGesture;
+    float modDt = 0, sinceSend = 0; bool sendNow = false; bool send (int paramIndex, float value);
+    std::unique_ptr<std::atomic<bool>[]> isDriven, inGesture, owed; std::atomic<bool> anyOwed { false };
+    std::shared_ptr<std::atomic<bool>> alive { std::make_shared<std::atomic<bool>> (true) };      // held by the functions of the knobs, which can outlive the plugin
 
     struct PlayHead : juce::AudioPlayHead
     {

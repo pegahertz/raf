@@ -65,7 +65,7 @@ void ScaleLock::process (C* yl, C* yr, int scale, int root, float amount)
     for (int j = 0; j < notes && bin[j] < split; ++j)
     {
         // A hit is recognised from the total energy around the note, not from the note's share: in noise that share swings between 0 and everything from frame to frame
-        const int mid = juce::roundToInt (bin[j]); float close = 0; for (int k = juce::jmax (1, mid - 2); k <= mid + 2; ++k) close += pow[k]; const bool strike = close > 8 * around[j]; around[j] += (close - around[j]) * (strike ? 1.0f : 0.33f);
+        const int mid = juce::roundToInt (bin[j]); float close = 0; for (int k = juce::jmax (1, mid - 2); k <= juce::jmin (B - 1, mid + 2); ++k) close += pow[k]; const bool strike = close > 8 * around[j]; around[j] += (close - around[j]) * (strike ? 1.0f : 0.33f);
         const float had = power (j), now = sum[0][j] + sum[1][j]; if (had < 1.0e-13f && now < 1.0e-13f) { amp[0][j] = amp[1][j] = 0; continue; } const float rate = had > 4 * around[j] ? juce::jmax (speed[j], 0.35f) : speed[j];      // when the sound stops the note does not ring on
         const bool same = best[j] > 0 && std::abs (pitch[at[j]] - (float) j) < 0.03f;      // already in tune: the phase settles slowly onto the sound's own and the sound passes as it is
         for (int c = 0; c < 2; ++c)
@@ -73,7 +73,7 @@ void ScaleLock::process (C* yl, C* yr, int scale, int root, float amount)
             float &a = amp[c][j], &p = phase[c][j]; const float heard = best[j] > 0 ? std::arg (y[c][at[j]]) + pi * (float) (at[j] & 1) : 0.0f;
             if ((strike || had < 1.0e-13f) && best[j] > 0) { a = std::sqrt (sum[c][j]); p = heard; } else { a = std::sqrt (a * a + (sum[c][j] - a * a) * rate); p = wrapPhase (p + turn * bin[j]); if (same) p += wrapPhase (heard - p) * 0.15f; }
             if (a < 1.0e-7f) continue; const C z = std::polar (a, p);
-            for (int k = juce::jmax (1, mid - 3); k <= mid + 3; ++k) { const float s = (k & 1) != 0 ? -1.0f : 1.0f; out[c][k] += z * (s * shape.at ((float) k - bin[j])); if (bin[j] < 4) out[c][k] += std::conj (z) * (s * shape.at ((float) k + bin[j])); }      // the lowest notes also carry leakage from the negative frequency
+            for (int k = juce::jmax (1, mid - 3); k <= juce::jmin (B - 1, mid + 3); ++k) { const float s = (k & 1) != 0 ? -1.0f : 1.0f; out[c][k] += z * (s * shape.at ((float) k - bin[j])); if (bin[j] < 4) out[c][k] += std::conj (z) * (s * shape.at ((float) k + bin[j])); }      // the lowest notes also carry leakage from the negative frequency
         }
     }
 

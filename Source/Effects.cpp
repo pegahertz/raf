@@ -1,5 +1,5 @@
 #include "Loudness.h"
-#include "FxBase.h"
+#include "Fx27.h"
 #include "ValueText.h"
 
 using namespace dsp;
@@ -318,13 +318,14 @@ struct Stutter : Fx
     Stutter()
     {
         add (P::toggle ("on", "Repeat", false)); add (P::div ("div", "Length", 14)); add (P::pct ("gate", "Gate", 1)); add (P::pct ("decay", "Decay", 0)); add (P::lin ("pitch", "Pitch/Rep", -12, 12, 0, "st"));
-        add (P::toggle ("rev", "Reverse", false)); add (P::pct ("mix", "Mix", 1));
+        add (P::toggle ("rev", "Reverse", false)); add (P::pct ("mix", "Mix", 1)); add (P::toggle ("v27", "2.7 Engine", true).fixed().hide()); fx27::warmTables();
     }
     void init() override { for (auto& x : b) x.assign ((size_t) (8 * sr) + 8, 0.0f); }
     void clear() override { act = false; fade = 0; wr = 0; }
     void process (float* l, float* r, int n, const ChunkInfo& ci) override
     {
         const bool want = on (0); const int cap = (int) b[0].size() - 4, len = juce::jlimit (32, cap, (int) (SyncDiv::beats (ch (1)) * ci.samplesPerBeat()));
+        if (on (7)) { fx27::stutter ({ b, wr, pos, act, fade, gain, rate }, { want, on (5), len, v (2), v (3), v (4) }, { sr, wet, v (6) }, l, r, n); return; }
         if (want && ! act) { act = true; wr = 0; pos = 0; gain = 1; rate = 1; }
         if (! want && fade <= 0) act = false;
         wet.to (v (6), n); const float gate = v (2), dec = 1 - v (3) * 0.6f, pr = std::pow (2.0f, v (4) / 12.0f); const bool rev = on (5); const float ed = juce::jmin (64.0f, (float) len * 0.25f);
@@ -346,13 +347,14 @@ struct Stutter : Fx
 struct Reverser : Fx
 {
     DelayLine d[2]; float p = 0;
-    Reverser() { add (P::div ("div", "Length", 8)); add (P::pct ("xf", "Smooth", 0.2f)); add (P::pct ("mix", "Mix", 1)); }
+    Reverser() { add (P::div ("div", "Length", 8)); add (P::pct ("xf", "Smooth", 0.2f)); add (P::pct ("mix", "Mix", 1)); add (P::toggle ("v27", "2.7 Engine", true).fixed().hide()); }
     void init() override { for (auto& x : d) x.prepare ((int) (16 * sr)); }
     void clear() override { for (auto& x : d) x.reset(); p = 0; }
     void process (float* l, float* r, int n, const ChunkInfo& ci) override
     {
         const double beats = SyncDiv::beats (ch (0)); const float len = juce::jlimit (64.0f, (float) d[0].size() * 0.49f, (float) (beats * ci.samplesPerBeat()));
         if (ci.playing) { const double q = ci.ppq / beats; const float t = (float) (q - std::floor (q)) * len; if (std::abs (t - p) > 64 && std::abs (t - p) < len - 64) p = t; }
+        if (on (3)) { if (p >= len) p = std::fmod (p, len); fx27::reverser (d, p, len, v (1), { sr, wet, v (2) }, l, r, n); return; }
         const float ed = juce::jmax (32.0f, len * 0.5f * v (1)); wet.to (v (2), n); if (p >= len) p = std::fmod (p, len);      // when Length gets shorter the position must not stay outside the slice
         for (int i = 0; i < n; ++i)
         {
@@ -365,11 +367,12 @@ struct Reverser : Fx
 struct TapeStop : Fx
 {
     DelayLine d[2]; float speed = 1; double lag = 0; bool was = false;
-    TapeStop() { add (P::toggle ("stop", "Stop", false)); add (P::log ("down", "Stop Time", 30, 4000, 600, "ms")); add (P::log ("up", "Start Time", 10, 4000, 200, "ms")); add (P::pct ("mix", "Mix", 1)); }
+    TapeStop() { add (P::toggle ("stop", "Stop", false)); add (P::log ("down", "Stop Time", 30, 4000, 600, "ms")); add (P::log ("up", "Start Time", 10, 4000, 200, "ms")); add (P::pct ("mix", "Mix", 1)); add (P::toggle ("v27", "2.7 Engine", true).fixed().hide()); }
     void init() override { for (auto& x : d) x.prepare ((int) (6 * sr)); }
     void clear() override { for (auto& x : d) x.reset(); speed = 1; lag = 0; was = false; }
     void process (float* l, float* r, int n, const ChunkInfo&) override
     {
+        if (on (4)) { fx27::tapeStop (d, speed, lag, was, on (0), v (1), v (2), { sr, wet, v (3) }, l, r, n); return; }
         const bool st = on (0); const float dn = 1.0f / (v (1) * 0.001f * (float) sr), up = 1.0f / (v (2) * 0.001f * (float) sr); wet.to (v (3), n);
         if (was && ! st) lag = 0.5 * (1.0 - speed) * (1.0 - speed) / up;      // when speeding up, start just far enough back to catch up with the live sound exactly
         was = st; const double maxL = d[0].size() - 16;
@@ -461,8 +464,8 @@ const std::vector<ModuleInfo>& getModuleRegistry()
         info ("formant", "Formant Filter", "Filter", makeFormant),  info<Comb> ("comb", "Comb Filter", "Filter"),         info<Resonator> ("reson", "Resonator", "Filter"), info ("disp", "Disperser", "Filter", makeDisperser),
         info ("dist", "Drive", "Distortion", makeDrive),  info<Bitcrush> ("crush", "Bitcrush", "Distortion"), info ("erosion", "Erosion", "Distortion", makeErosion),
         info ("comp", "Compressor", "Dynamics", makeCompressor),    info ("multi", "Multiband OTT", "Dynamics", makeMultiband), info ("limit", "Limiter", "Dynamics", makeLimiter),
-        info<Gate> ("gate", "Gate", "Dynamics"),                info<Transient> ("trans", "Transient Shaper", "Dynamics"), info<TranceGate> ("tgate", "Trance Gate", "Dynamics"),
-        info<Chorus> ("chorus", "Chorus", "Modulation"),        info<Flanger> ("flanger", "Flanger", "Modulation"),   info<Phaser> ("phaser", "Phaser", "Modulation"),
+        info<Gate> ("gate", "Gate", "Dynamics"),                info ("trans", "Transient Shaper", "Dynamics", makeTransient), info<TranceGate> ("tgate", "Trance Gate", "Dynamics"),
+        info ("chorus", "Chorus", "Modulation", makeChorus),    info ("flanger", "Flanger", "Modulation", makeFlanger), info ("phaser", "Phaser", "Modulation", makePhaser),
         info ("pitch", "Pitch Shifter", "Pitch", makePitchShifter),   info<FreqShift> ("fshift", "Frequency Shifter", "Pitch"), info<RingMod> ("ring", "Ring Mod", "Pitch"),
         info ("delay", "Delay", "Time", makeDelay),                 info ("reverb", "Reverb", "Time", makeReverb),            info ("grain", "Granulator", "Time", makeGranulator), info ("vari", "Time / Tape", "Time", makeTimeTape), info ("tshape", "Time Shaper", "Time", makeTimeShaper), info ("spect", "Spectral FX", "Time", makeSpectral),
         info<Stutter> ("stutter", "Stutter", "Time"),           info<Reverser> ("revers", "Reverser", "Time"),        info<TapeStop> ("tape", "Tape Stop", "Time"),
@@ -471,6 +474,7 @@ const std::vector<ModuleInfo>& getModuleRegistry()
 }
 
 Fx* makeClassicPitch() { return new PitchShift(); }
+Fx* makeChorus26() { return new Chorus(); } Fx* makeFlanger26() { return new Flanger(); } Fx* makePhaser26() { return new Phaser(); } Fx* makeTransient26() { return new Transient(); }
 
 Module::Ptr createInternalModule (const juce::String& type)
 {

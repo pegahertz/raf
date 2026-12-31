@@ -61,7 +61,7 @@ void ottOnset (bool smooth)
     allocs = 0; newest = smooth; say (smooth ? "--- the engine of 2.6 as clean ---" : "--- the engine of 2.5 as clean ---");
     {   // The switch: new modules start clean, projects without it stay on the old follower, and it survives saving
         One o ("multi"); auto* m = o.m->find ("linenv"); check (m != nullptr && o.m->params.size() == 13 && o.m->params[11].get() == m && m->base > 0.5f && m->def.hidden && m->def.noMod, "a new module starts clean and shows no extra knob");
-        auto t = o.p->rack.toTree (false); check ((int) t["version"] == kStateVersion && kStateVersion == 7, "state version 7"); auto old = t.createCopy(); old.setProperty ("version", 5, nullptr); for (auto lane : old) if (lane.hasType ("LANE")) for (auto x : lane) x.removeProperty ("p_linenv", nullptr);
+        auto t = o.p->rack.toTree (false); check ((int) t["version"] == kStateVersion && kStateVersion == 8, "state version 8"); auto old = t.createCopy(); old.setProperty ("version", 5, nullptr); for (auto lane : old) if (lane.hasType ("LANE")) for (auto x : lane) x.removeProperty ("p_linenv", nullptr);
         auto q = make(); q->rack.fromTree (old); auto* k = q->rack.lane (0).modules[0]->find ("linenv"); check (k->base < 0.5f && q->rack.lane (0).modules[0]->find ("smooth")->base > 0.5f, "a 2.4 project opens with the old follower and keeps its smooth crossover");
         auto z = make(); z->rack.fromTree (q->rack.toTree (false)); check (z->rack.lane (0).modules[0]->find ("linenv")->base < 0.5f, "saving it again changes nothing"); PatchLibrary::init (z->rack); check ((int) z->rack.toTree (false)["version"] == kStateVersion && z->rack.lane (0).modules.isEmpty(), "Init");
     }

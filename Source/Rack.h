@@ -161,7 +161,7 @@ private:
     void collectGarbage();
     GraphNode makeNode (Node*) const;
     DelayNode::Ptr getDelay (int key, int length);
-    void bindHostSlots(); void buildGraph(); bool configStale() const; void take(); int guardLatency() const { return guard != nullptr ? guard->latency : 0; } LinCrossover::Ptr linXover; OutputGuard::Ptr guard; SideRing::Ptr sideRing; bool linSplit = false, sideAlign = true, modOrder = true;      // modOrder: source first, then target. It was list order before 2.3
+    void bindHostSlots(); void buildGraph (bool rendering = false); std::atomic<bool> latencyOwed { false }; bool configStale() const; void take(); int guardLatency() const { return guard != nullptr ? guard->latency : 0; } LinCrossover::Ptr linXover; OutputGuard::Ptr guard; SideRing::Ptr sideRing; bool linSplit = false, sideAlign = true, modOrder = true;      // modOrder: source first, then target. It was list order before 2.3
     void orderMods (Graph&) const;
     int newId() { return nextId++; }
     struct HostSlot { int node = 0; juce::String param, label; Param::Ptr bound; }; HostSlot hostSlots[kNumHostSlots]; float hostSeen[kNumHostSlots] {}, idleSeen[kNumHostSlots] {}; juce::String shownNames;

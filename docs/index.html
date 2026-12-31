@@ -30,6 +30,9 @@ h1 { font-size: clamp(38px, 5.9vw, 78px); line-height: 1; letter-spacing: -.035e
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), inset 1px 0 0 rgba(255, 255, 255, .1), inset 0 0 0 1px rgba(255, 255, 255, .06);
 }
 .lit img { border-radius: inherit; }
+.lit video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; border-radius: inherit; opacity: 0; transition: opacity .5s; }
+.lit video.on { opacity: 1; }
+.pick button { padding: 8px 16px; font: inherit; font-size: 15px; font-weight: 700; color: inherit; background: none; border: 0; border-left: 2px solid var(--deep); cursor: pointer; }
 .lit:focus-visible { outline-offset: 4px; }
 
 .stagebox { margin-top: 56px; }
@@ -60,7 +63,8 @@ h2 { font-size: clamp(32px, 4.2vw, 54px); letter-spacing: -.028em; }
 .unit h3 { font-size: clamp(28px, 3.2vw, 42px); letter-spacing: -.025em; }
 .unit p { max-width: 66ch; }
 
-.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto auto; gap: 0 28px; margin-top: 110px; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); gap: 0 44px; margin-top: 110px; }
+.cards article:nth-child(n+4) { margin-top: 64px; }
 .cards article { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
 .cards .lit { align-self: end; }
 .cards .lit::before, .wall .lit::before { background: var(--glow); filter: blur(38px); }
@@ -128,7 +132,7 @@ footer a { color: var(--sun); }
 footer a:focus-visible { outline-color: var(--sun); }
 footer p + p { margin-top: 8px; }
 
-@media (max-width: 1100px) { .wall { columns: 4; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto; gap: 0 32px; } .cards article:nth-child(n+3) { margin-top: 56px; } }
+@media (max-width: 1100px) { .wall { columns: 4; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); gap: 0 32px; } .cards article:nth-child(n+3) { margin-top: 56px; } }
 @media (max-width: 900px) {
   .hero { padding-top: 40px; }
   .nav a.extra { display: none; }
@@ -173,7 +177,7 @@ footer p + p { margin-top: 8px; }
 </defs></svg>
 
 <nav class="nav glass" aria-label="Main">
-  <a class="name" href="#top">Raf <span class="badge leaf">v<span data-version>2.6.0</span></span></a>
+  <a class="name" href="#top">Raf <span class="badge leaf">v<span data-version>2.7.0</span></span></a>
   <a href="#modules">Modules</a>
   <a href="#modulation">Modulation</a>
   <a class="extra" href="#features">FL Studio</a>
@@ -199,7 +203,7 @@ footer p + p { margin-top: 8px; }
     <div class="stagebox">
       <input type="radio" name="theme" id="pick-dark" checked>
       <input type="radio" name="theme" id="pick-light">
-      <a class="shot lit tilt dark" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAZACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDh5LkSMrPJkhdoOw8U5FV1wrLgdMqfzqxDatJCpWZMYGQXHy1Ap8tnDYKhmG4HqaaaYWYjsqsUeVM4GPlPNNjRGYhHTLA5OD2pWQmVmUAbQO/Sl2lTFtwDtb/PFAh53xo3zqS3ysQOSKKbITj0XI9aKNAK4kZNvBAGORzn9Kerqfl2zcnOAnU0/wD5YJ9f6Cpk+8n+e1AEJABzvxkDPAFV5JmD4BUhehxU97/qk+gqkKYEscrMwU4wT6UU2P8A1i0UAf/Z)" href="assets/raf-dark.png" data-title="Raf Dark"><img src="assets/raf-dark.png" width="1920" height="1200" alt="The whole rack in Raf Dark: four lanes with effect cards, eight macros above and the modulators below"></a>
+      <a class="shot lit tilt dark" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAZACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDh5LkSMrPJkhdoOw8U5FV1wrLgdMqfzqxDatJCpWZMYGQXHy1Ap8tnDYKhmG4HqaaaYWYjsqsUeVM4GPlPNNjRGYhHTLA5OD2pWQmVmUAbQO/Sl2lTFtwDtb/PFAh53xo3zqS3ysQOSKKbITj0XI9aKNAK4kZNvBAGORzn9Kerqfl2zcnOAnU0/wD5YJ9f6Cpk+8n+e1AEJABzvxkDPAFV5JmD4BUhehxU97/qk+gqkKYEscrMwU4wT6UU2P8A1i0UAf/Z)" href="assets/raf-dark.png" data-clip="assets/clips/raf-dark.mp4" data-title="Raf Dark"><img src="assets/raf-dark.png" width="1920" height="1200" alt="The whole rack in Raf Dark: four lanes with effect cards, eight macros above and the modulators below"></a>
       <a class="shot lit tilt light" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAZACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDSWS3gJClVYdflz2qwjM6gj7pxg7az5ZrZJnD2Mrt3YJnPFaEBUxqcFFIGFI6e1ADJJRAQH+UHn7uaIpVlYiLB9crilnhSdvmG4AdzimqsNp85witjJJyDQBJ5G50L9AeOOlFCXMMjqscqs+c4B7ZoosFyBrllYgQyHHGc4z+lN+0SryLeT/vr/wCtWl/APoP5VIelMCptAAZmYZPrUEpDMQTuUdM81fm/1H/AqrUgIYVUSphQvPUCirMX+tX60UAf/9k=)" href="assets/raf-light.png" data-title="A light FL theme"><img src="assets/raf-light.png" width="1920" height="1200" fetchpriority="low" alt="The same rack in the colours of a light FL Studio theme"></a>
       <div class="pick"><label for="pick-dark">Raf Dark</label><label for="pick-light">Your FL theme</label></div>
     </div>
@@ -212,24 +216,26 @@ footer p + p { margin-top: 8px; }
       <p>Every picture is the plugin itself with sound running through it. Four modules open into a large editor:</p>
       <article class="unit">
         <header><h3>Pro EQ</h3><p>Twelve bands with stereo, Mid, Side, left or right per band. Drag the curve and a new band comes with it. A dynamic band can duck to a kick on the sidechain, drawn as its own line, and Auto Release lets go within 30 ms of a short hit.</p></header>
-        <a class="shot lit tilt" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAOACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDg1ivp5VSJy2QCPmAwKieO8Rtrbg3pkVYSaWFlkiKqyYA49qbgs7crwRzjrmr0JK5+1A4JYH3OKcBc4BEnPpmp8vuwGH3c9PbNCM7E5KjGO1KwakTNd43GYnjJ5oqV1YocsORzx6/jRRYZ/9k=)" href="assets/modules/e-proeq.png" data-title="Pro EQ"><picture><source media="(max-width: 620px)" srcset="assets/modules/m-proeq.png" width="682" height="535"><img src="assets/modules/e-proeq.png" width="2128" height="764" loading="lazy" alt="Pro EQ in its large editor: a dynamic band ducks the bass at 62 Hz, the kick on the sidechain is the orange line"></picture></a>
+        <a class="shot lit tilt" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAOACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDg1ivp5VSJy2QCPmAwKieO8Rtrbg3pkVYSaWFlkiKqyYA49qbgs7crwRzjrmr0JK5+1A4JYH3OKcBc4BEnPpmp8vuwGH3c9PbNCM7E5KjGO1KwakTNd43GYnjJ5oqV1YocsORzx6/jRRYZ/9k=)" href="assets/modules/e-proeq.png" data-clip="assets/clips/e-proeq.mp4" data-title="Pro EQ"><picture><source media="(max-width: 620px)" srcset="assets/modules/m-proeq.png" width="682" height="535"><img src="assets/modules/e-proeq.png" width="2128" height="764" loading="lazy" alt="Pro EQ in its large editor: a dynamic band ducks the bass at 62 Hz, the kick on the sidechain is the orange line"></picture></a>
       </article>
       <article class="unit">
         <header><h3>Granulator</h3><p>Takes grains from the last four seconds of the live input, or from a sound file you drop on it. Up to 64 at once. The dots are the grains you are hearing: where they read, how loud they are and where they sit between left and right.</p></header>
-        <a class="shot lit tilt" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAOACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDk4tKuZ4oZPtyhXXIXPT6etKNDuDszfJzkHB789PWssQFgWErrgEADsKQQHzAvmuAOAR2FPUx5Z9/wNUaHcELm+TqQcH+X+FSQ6HLg77yNucdf881jfZyrqolfgZB9KlhiaOQhJmGDgHHTPeizDln/ADfgaA0W5VP+P9OG556j/GisqO3J/wCWrgKcj6+v6UUWYcs+5//Z)" href="assets/modules/e-grain.png" data-title="Granulator"><picture><source media="(max-width: 620px)" srcset="assets/modules/m-grain.png" width="665" height="1200"><img src="assets/modules/e-grain.png" width="2128" height="764" loading="lazy" alt="Granulator in its large editor: the live waveform with a cloud of grains on it"></picture></a>
+        <a class="shot lit tilt" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAOACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDk4tKuZ4oZPtyhXXIXPT6etKNDuDszfJzkHB789PWssQFgWErrgEADsKQQHzAvmuAOAR2FPUx5Z9/wNUaHcELm+TqQcH+X+FSQ6HLg77yNucdf881jfZyrqolfgZB9KlhiaOQhJmGDgHHTPeizDln/ADfgaA0W5VP+P9OG556j/GisqO3J/wCWrgKcj6+v6UUWYcs+5//Z)" href="assets/modules/e-grain.png" data-clip="assets/clips/e-grain.mp4" data-title="Granulator"><picture><source media="(max-width: 620px)" srcset="assets/modules/m-grain.png" width="665" height="1200"><img src="assets/modules/e-grain.png" width="2128" height="764" loading="lazy" alt="Granulator in its large editor: the live waveform with a cloud of grains on it"></picture></a>
       </article>
       <article class="unit">
         <header><h3>Spectral FX</h3><p>Locks the sound to a scale or chord and turns the notes in between down. Freeze, blur, shift, formant and gate work on the same spectrum. It adds 43 ms of latency at 48 kHz.</p></header>
-        <a class="shot lit tilt" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAOACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDiYI5rhwrTlRjIqw2mvsJW4bd6HvVKNTuyrY5A6ZpweT++OgP3aZm1LoSHT7sHAcHjrmmmxvR0Ofo1RtLIoHzA9e1PVpGQNvAJBONvp+NAveD7Jerzg/8AfQoqPzpT/EPyooH7x//Z)" href="assets/modules/e-spect.png" data-title="Spectral FX"><picture><source media="(max-width: 620px)" srcset="assets/modules/m-spect.png" width="682" height="780"><img src="assets/modules/e-spect.png" width="2128" height="764" loading="lazy" alt="Spectral FX in its large editor: a semitone spectrum locked to A minor, with the scale marked on the keys below"></picture></a>
+        <a class="shot lit tilt" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAOACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDiYI5rhwrTlRjIqw2mvsJW4bd6HvVKNTuyrY5A6ZpweT++OgP3aZm1LoSHT7sHAcHjrmmmxvR0Ofo1RtLIoHzA9e1PVpGQNvAJBONvp+NAveD7Jerzg/8AfQoqPzpT/EPyooH7x//Z)" href="assets/modules/e-spect.png" data-clip="assets/clips/e-spect.mp4" data-title="Spectral FX"><picture><source media="(max-width: 620px)" srcset="assets/modules/m-spect.png" width="682" height="780"><img src="assets/modules/e-spect.png" width="2128" height="764" loading="lazy" alt="Spectral FX in its large editor: a semitone spectrum locked to A minor, with the scale marked on the keys below"></picture></a>
       </article>
       <article class="unit">
         <header><h3>Time Shaper</h3><p>Two curves locked to the bar, one for time and one for volume. Start from 28 time and 12 volume patterns, such as half speed, reverse and pump, or draw your own.</p></header>
-        <a class="shot lit tilt" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAOACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDiPMYld0nyg9O4qnJcyiRgrHbnjNTAqGBOSQeRjioCi+YzuOCeFHSmxJDhcHHOfwNAuMnkyCrSXW0BVUAegFVURY3y43N+gqeYfKPaYbCUkbd24op89yXgZMYBFFNO4rWP/9k=)" href="assets/modules/e-tshape.png" data-title="Time Shaper"><picture><source media="(max-width: 620px)" srcset="assets/modules/m-tshape.png" width="682" height="720"><img src="assets/modules/e-tshape.png" width="2128" height="764" loading="lazy" alt="Time Shaper in its large editor: a quarter-speed time curve above a half-time pump volume curve"></picture></a>
+        <a class="shot lit tilt" style="--pic: url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAOACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDiPMYld0nyg9O4qnJcyiRgrHbnjNTAqGBOSQeRjioCi+YzuOCeFHSmxJDhcHHOfwNAuMnkyCrSXW0BVUAegFVURY3y43N+gqeYfKPaYbCUkbd24op89yXgZMYBFFNO4rWP/9k=)" href="assets/modules/e-tshape.png" data-clip="assets/clips/e-tshape.mp4" data-title="Time Shaper"><picture><source media="(max-width: 620px)" srcset="assets/modules/m-tshape.png" width="682" height="720"><img src="assets/modules/e-tshape.png" width="2128" height="764" loading="lazy" alt="Time Shaper in its large editor: a quarter-speed time curve above a half-time pump volume curve"></picture></a>
       </article>
 
       <div class="cards">
         <article><a class="shot lit tilt dis" href="assets/modules/m-erosion.png" data-title="Erosion"><img src="assets/modules/m-erosion.png" width="682" height="380" loading="lazy" alt="The Erosion card"></a><div><h3>Erosion</h3><p>Sine is metallic, like FM. Noise roughens. Wide Noise uses separate noise left and right, and makes a mono sound stereo.</p></div></article>
-        <article><a class="shot lit tilt dis" href="assets/modules/m-dist.png" data-title="Drive"><img src="assets/modules/m-dist.png" width="682" height="530" loading="lazy" alt="The Drive card"></a><div><h3>Drive</h3><p>From tube to wavefolder, up to three stages, with tilt before and after. Oversampled 2x while you play and 4x in a render.</p></div></article>
+        <article><a class="shot lit tilt dis" href="assets/modules/m-dist.png" data-title="Drive"><img src="assets/modules/m-dist.png" width="682" height="530" loading="lazy" alt="The Drive card"></a><div><h3>Drive</h3><p>Twelve curves from triode and transformer to wavefolder, up to three stages. Anti-aliased twice, by ADAA and by oversampling, so bright sounds stay clean at high gain.</p></div></article>
+        <article><a class="shot lit tilt tim" href="assets/modules/m-reverb.png" data-title="Reverb"><img src="assets/modules/m-reverb.png" width="682" height="530" loading="lazy" alt="The Reverb card in Shimmer mode"></a><div><h3>Reverb</h3><p>Hall, Plate, Room and Shimmer, which adds a soft octave to the tail. Every delay line moves at its own rate, so a long tail never starts to throb. Freeze fades in and out.</p></div></article>
+        <article><a class="shot lit tilt dyn" href="assets/modules/m-limit.png" data-title="Limiter"><img src="assets/modules/m-limit.png" width="682" height="450" loading="lazy" alt="The Limiter card with True Peak on"></a><div><h3>Limiter</h3><p>True Peak catches what rises between the samples, in the same 1.8 ms. Short hits let go fast, long loud passages slowly.</p></div></article>
         <article><a class="shot lit tilt dyn" href="assets/modules/m-multi.png" data-title="Multiband OTT"><img src="assets/modules/m-multi.png" width="682" height="530" loading="lazy" alt="The Multiband OTT card"></a><div><h3>Multiband OTT</h3><p>Takes a hard-driven signal at full Upward without gain clicks, and does not spike on the first note after silence.</p></div></article>
         <article><a class="shot lit tilt dyn" href="assets/modules/m-comp.png" data-title="Compressor"><img src="assets/modules/m-comp.png" width="682" height="750" loading="lazy" alt="The Compressor card"></a><div><h3>Compressor</h3><p>Clean, FET and Opto. FET listens to its own output and attacks in microseconds, Opto lets go in two stages.</p></div></article>
       </div>
@@ -363,11 +369,11 @@ footer p + p { margin-top: 8px; }
       <p>What Raf adds on top of FL Studio's own audio buffer, measured module by module at 48 kHz.</p>
       <table class="figures">
         <tr><th scope="row"><span class="big">0 ms</span></th><td class="value">26 modules</td><td>Pro EQ, Compressor, Multiband OTT, Gate, Delay, Reverb, Granulator, Chorus and 18 more. Series, parallel, Mid/Side and Min Phase Multiband routing add nothing either.</td></tr>
-        <tr><th scope="row"><span class="big">0.1 &ndash; 1.3 ms</span></th><td class="value">6 modules</td><td>Drive, Filter and Ladder Filter 0.1 ms, Time Shaper and Time / Tape 0.8 ms, Limiter 1.3 ms.</td></tr>
+        <tr><th scope="row"><span class="big">0.1 &ndash; 1.8 ms</span></th><td class="value">6 modules</td><td>Drive, Filter and Ladder Filter 0.1 ms, Time Shaper and Time / Tape 0.8 ms, Limiter with True Peak 1.8 ms.</td></tr>
         <tr><th scope="row"><span class="big">43 / 150 ms</span></th><td class="value">2 modules</td><td>Spectral FX, and Pitch Shifter in its polyphonic modes. Its Classic mode is at 0 ms.</td></tr>
       </table>
       <p class="after"><strong>Playing live?</strong> Press <strong>Live</strong> in the top bar. Everything slow switches to a version without that delay, or steps aside: a rack that needed 248 ms plays with 0.1 ms. Your settings stay as they are, and FL renders with the full-quality engines.</p>
-      <p class="after">Linear Phase in Pro EQ and Multiband is a choice, and adds 53 ms at the default setting. Raf reports all latency to FL Studio, which keeps the song in time.</p>
+      <p class="after">Linear Phase in Pro EQ and Multiband is a choice, and adds 53 ms at the default setting. So is Thru-Zero in Flanger, with 2 ms. Raf reports all latency to FL Studio, which keeps the song in time.</p>
     </div>
   </section>
 
@@ -396,7 +402,7 @@ footer p + p { margin-top: 8px; }
           </ol>
         </div>
         <div class="box glass">
-          <h3>Raf 2.6.0</h3>
+          <h3>Raf 2.7.0</h3>
           <p>Windows 10 or 11, 64-bit. The release page has the installer, a zip without an installer and the checksums.</p>
           <a class="button main" data-link="download" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download</a>
           <p>The <a href="manual.html">manual</a> covers the first steps.</p>
@@ -422,7 +428,7 @@ footer p + p { margin-top: 8px; }
   <div class="dither" aria-hidden="true"></div>
   <div class="ground">
     <div class="wrap">
-      <p>Raf 2.6.0 · GNU AGPLv3 · <a href="manual.html">Manual</a> · <a data-link="repo" href="#install">Source</a></p>
+      <p>Raf 2.7.0 · GNU AGPLv3 · <a href="manual.html">Manual</a> · <a data-link="repo" href="#install">Source</a></p>
       <p>VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio is a trademark of Image-Line. Raf is not affiliated with either.</p>
     </div>
   </div>
@@ -453,6 +459,32 @@ if (matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: 
     });
     s.addEventListener("pointerleave", () => { s.style.transform = ""; s.style.removeProperty("--x"); s.style.removeProperty("--y"); });
   }
+
+// The large pictures come alive: once the page is complete, a picture in view fetches its short silent video and pauses it when it leaves.
+// Never on phones, with reduced motion or with data saving on; the still pictures stay underneath
+if (matchMedia("(min-width: 621px) and (prefers-reduced-motion: no-preference)").matches && !navigator.connection?.saveData && window.IntersectionObserver)
+  addEventListener("load", () => {
+    const seen = new Set(); let still = false;
+    const play = a => {
+      let v = a.querySelector("video");
+      if (!v) {
+        v = document.createElement("video");
+        Object.assign(v, { muted: true, loop: true, playsInline: true, disablePictureInPicture: true, src: a.dataset.clip, onplaying: () => v.classList.add("on") });
+        v.setAttribute("aria-hidden", "true"); a.append(v);
+      }
+      v.play().catch(() => {});
+    };
+    const watch = new IntersectionObserver(list => {
+      for (const { target: a, isIntersecting } of list) {
+        if (isIntersecting) { seen.add(a); if (!still) play(a); } else { seen.delete(a); a.querySelector("video")?.pause(); }
+      }
+    }, { threshold: .3 });
+    for (const a of document.querySelectorAll("[data-clip]")) watch.observe(a);
+
+    const stop = document.createElement("button"); stop.type = "button"; stop.textContent = "Pause motion";
+    stop.onclick = () => { still = !still; stop.textContent = still ? "Play motion" : "Pause motion"; for (const a of seen) still ? a.querySelector("video")?.pause() : play(a); };
+    document.querySelector(".pick").append(stop);
+  });
 </script>
 <script src="assets/site.js"></script>
 </body>

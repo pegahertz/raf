@@ -3,6 +3,7 @@
 #include "SpectralView.h"
 #include "ProEqView.h"
 #include "UiKit.h"
+#include "SiteClip.h"
 
 static File tempWav (const String& name, double secs, bool pattern)
 {
@@ -222,7 +223,7 @@ void round2Shots (const String& dir)
 // Pictures for the README and the web site; RAF_SCENES picks some of them (raf-proeq is proeq-v2-dark of round3shots, cut to 1920 x 891)
 void siteShots (const String& dir)
 {
-    const File out (dir); out.createDirectory(); std::unique_ptr<RafProcessor> p; const auto want = StringArray::fromTokens (SystemStats::getEnvironmentVariable ("RAF_SCENES", {}), ",", {});
+    const File out (dir); out.createDirectory(); if (SystemStats::getEnvironmentVariable ("RAF_CLIP", {}).isNotEmpty()) hostBpm = 120; std::unique_ptr<RafProcessor> p; const auto want = StringArray::fromTokens (SystemStats::getEnvironmentVariable ("RAF_SCENES", {}), ",", {});
     auto wanted = [&] (const char* n) { return want.isEmpty() || want.contains (n); };
     using Vals = std::initializer_list<std::pair<const char*, float>>; using Sound = std::function<void (int64, double, float&, float&)>; using Hook = std::function<void (Desk&, int)>;
     const Sound drums = [] (int64 i, double q, float& l, float& r) { beat (i, q, l, r); };
@@ -237,6 +238,11 @@ void siteShots (const String& dir)
     {
         p->uiCompact = compact; (compact ? p->uiCompactW : p->uiWidth) = w; (compact ? p->uiCompactH : p->uiHeight) = h; Desk d (*p); if (editor) d.raf().toggleEditor (editor); pump (80);
         { Tape t (*p); for (int i = 0; i < 190; ++i) { if (hook) hook (d, i); t.go (3, sound, 0); dynamic_cast<Timer*> (d.ed.get())->timerCallback(); pump (12); } }
+        if (SystemStats::getEnvironmentVariable ("RAF_CLIP", {}) == name)      // a video of the whole window: all macros move
+        {
+            Tape t (*p); for (int i = 0; i < 125; ++i) { t.go (3, sound, 0); dynamic_cast<Timer*> (d.ed.get())->timerCallback(); pump (1); } float from[8]; for (int i = 0; i < 8; ++i) from[i] = p->rack.macros->params[i]->base;
+            recordClip (d, *d.ed, out.getChildFile (name + ".mp4"), 1.0f, 900000, [&] { t.go (3, sound, 0); }, [&] (double x) { for (int i = 0; i < 8; ++i) p->rack.macros->params[i]->setBase (jlimit (0.0f, 1.0f, from[i] + 0.3f * (float) std::sin (MathConstants<double>::twoPi * (x * (1 + i % 2) + (i & 2 ? 0.5 : 0.0))))); }); return;
+        }
         d.raf().repaint(); auto area = d.ed->getLocalBounds(); if (cropH > 0) area = area.withHeight (cropH); const auto im = d.ed->createComponentSnapshot (area, true, zoom);
         const File f = out.getChildFile (name + ".png"); f.deleteFile(); FileOutputStream os (f); PNGImageFormat().writeImageToStream (im, os); check (im.isValid(), name); std::cout << "param " << name << " " << im.getWidth() << "x" << im.getHeight() << std::endl;
     };
