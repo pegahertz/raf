@@ -1,4 +1,5 @@
 #include "ProEq.h"
+#include "ValueText.h"
 
 using namespace dsp;
 
@@ -11,7 +12,16 @@ ProEq::ProEq()
         const auto id = "b" + juce::String (b + 1) + "_", nm = "Band " + juce::String (b + 1) + " "; auto put = [&] (ParamDef d) { d.brief = d.name; d.id = id + d.id; d.name = nm + d.name; add (d.hide()); };
         put (P::toggle ("on", "On", false)); put (P::choice ("type", "Type", { "Bell", "Low Shelf", "High Shelf", "Low Cut", "High Cut", "Notch", "Tilt" }, 0)); put (P::log ("freq", "Freq", 20, 20000, 1000, "Hz")); put (P::lin ("gain", "Gain", -30, 30, 0, "dB")); put (P::log ("q", "Q", 0.1f, 40, 1));
         put (P::choice ("slope", "Slope", { "12 dB", "24 dB", "48 dB" }, 1)); put (P::choice ("chan", "Channel", { "Stereo", "Mid", "Side", "Left", "Right" }, 0)); put (P::toggle ("dyn", "Dynamic", false)); put (P::lin ("thr", "Threshold", -60, 0, -24, "dB")); put (P::lin ("range", "Range", -30, 30, -6, "dB"));
-        put (P::log ("att", "Attack", 0.1f, 200, 10, "ms")); put (P::log ("rel", "Release", 5, 2000, 120, "ms")); put (P::choice ("ext", "Trigger", { "Internal", "Sidechain" }, 0));
+        put (P::log ("att", "Attack", 0.1f, 200, 10, "ms"));
+        {
+            // One knob, two ranges: a band of an older project keeps 5..2000 ms for the same saved position
+            auto now = [this, b] { return param (b, since26).base.load() >= 0.5f; }; auto d = P::log ("rel", "Release", 1, 2000, 120, "ms");
+            d.textFn = [now] (float n) { const float t = releaseMs (n, now()); return t >= 1000 ? juce::String (t / 1000, 2) + " s" : fixedText (t, t < 10 ? 2 : 0) + " ms"; };
+            d.parseFn = [now] (const juce::String& text) -> std::optional<float> { const auto x = ValueText::quantity (text); if (! x || (x->unit != ValueText::Unit::none && x->unit != ValueText::Unit::ms)) return {}; return releaseNorm ((float) x->value, now()); };
+            d.defaultFn = [now] { return releaseNorm (120, now()); }; put (d);
+        }
+        put (P::choice ("ext", "Trigger", { "Internal", "Sidechain" }, 0));
+        put (P::toggle ("ra", "Auto Rel", true).fixed()); { auto c = P::choice ("scm", "SC Listen", { "Full", "Band" }, 0).fixed(); c.choiceHints = { "Full: any sidechain hit moves the band", "Band: only what the sidechain has around the band's frequency" }; put (c); } put (P::toggle ("det", "Fast Detector", true).fixed()); put (P::toggle ("byp", "Bypass", false).fixed());
     }
 }
 
@@ -19,8 +29,13 @@ eq::Spec ProEq::spec (int b, bool withMod) const
 {
     auto x = [&] (int f) { return withMod ? live (b, f) : base (b, f); }; eq::Spec s; s.type = (int) x (type); s.hz = x (freq); s.gain = eq::hasGain (s.type) ? x (gain) : 0.0f; s.q = x (q); s.slope = (int) x (slope); return s;
 }
-void ProEq::saveExtra (juce::ValueTree& t) const { if (analyzer != 2) t.setProperty ("an", analyzer.load(), nullptr); if (tilt != 2) t.setProperty ("tilt", tilt.load(), nullptr); }
-void ProEq::loadExtra (const juce::ValueTree& t) { analyzer = juce::jlimit (0, 3, (int) t.getProperty ("an", 2)); tilt = juce::jlimit (0, 2, (int) t.getProperty ("tilt", 2)); }
+void ProEq::saveExtra (juce::ValueTree& t) const { if (analyzer != 2) t.setProperty ("an", analyzer.load(), nullptr); if (tilt != 2) t.setProperty ("tilt", tilt.load(), nullptr); if (showSide) t.setProperty ("anSide", true, nullptr); }
+void ProEq::loadExtra (const juce::ValueTree& t) { analyzer = juce::jlimit (0, 3, (int) t.getProperty ("an", 2)); tilt = juce::jlimit (0, 2, (int) t.getProperty ("tilt", 2)); showSide = (bool) t.getProperty ("anSide", false); }
+void ProEq::modernise (int b)
+{
+    auto &gate = param (b, since26), &r = param (b, rel); if (gate.base >= 0.5f) return;
+    const float ms = releaseMs (r.base, false); gate.setBase (1); r.setBase (releaseNorm (ms, true));
+}
 
 void ProEq::init() { ag.prepare (sr); fadeStep = 1.0f / (0.008f * (float) sr); lin = nullptr; }
 void ProEq::clear() { for (auto& b : bands) b = {}; gainOut.reset(); ag.reset(); soloBand = -1; busy = 0; soloFade = 0; for (auto& x : ss) x.reset(); for (auto& d : dynUi) d = 0; cold = true; if (lin != nullptr) lin->clear(); }
@@ -33,7 +48,7 @@ void ProEq::Linear::clear() { fir.reset(); dry.reset(); side.reset(); std::fill 
 ModuleConfig::Ptr ProEq::makeConfig (double rate)
 {
     const int k = config(), s = rate > 150000 ? 2 : rate > 75000 ? 1 : 0; auto* L = new Linear (rate, juce::jmin (8192, (512 << k) << s), 512 << s);
-    for (int b = 0; b < maxBands; ++b) { auto& w = L->want[(size_t) b]; w.on = bandOn (b); w.dyn = dynamic (b); w.chan = (int) base (b, chan); w.range = base (b, range); w.s = spec (b, false); } L->fir.designAll (*L); return L;
+    for (int b = 0; b < maxBands; ++b) { auto& w = L->want[(size_t) b]; w.on = bandOn (b) && ! bypassed (b); w.dyn = dynamic (b); w.chan = (int) base (b, chan); w.range = base (b, range); w.s = spec (b, false); } L->fir.designAll (*L); return L;
 }
 void ProEq::adopt (ModuleConfig* c) { auto* L = static_cast<Linear*> (c); if (L == lin) return; lin = L; const auto s = solo.load(); clear(); solo = s; }
 
@@ -72,11 +87,20 @@ void ProEq::Linear::response (int f, const float* hz, FirBank::C* out, int n) co
 void ProEq::read (Band& B, int b)
 {
     bool same = B.read; for (int f = 0; f < numFields; ++f) { const float x = param (b, f).eff; if (! juce::exactlyEqual (x, B.raw[f])) { B.raw[f] = x; same = false; } } if (same) return;
-    B.read = true; auto& s = B.slot; const int i = index (b, 0); s.on = Node::on (i + on); if (! s.on) return; s.s.type = ch (i + type); s.s.hz = v (i + freq); s.s.gain = eq::hasGain (s.s.type) ? v (i + gain) : 0.0f; s.s.q = v (i + q); s.s.slope = ch (i + slope); s.chan = ch (i + chan); s.dyn = Node::on (i + dyn) && eq::canMove (s.s.type); s.range = v (i + range);
-    B.ext = ch (i + ext) == 1; B.thr = v (i + thr); B.att = timeCoef (v (i + att), sr); B.rel = timeCoef (v (i + rel), sr); B.dc.set (tanHz ((float) s.s.hz, sr), 1.0f / juce::jlimit (0.3f, 12.0f, (float) s.s.q));
+    B.read = true; auto& s = B.slot; const int i = index (b, 0); s.on = Node::on (i + on) && ! Node::on (i + byp); if (! s.on) return; s.s.type = ch (i + type); s.s.hz = v (i + freq); s.s.gain = eq::hasGain (s.s.type) ? v (i + gain) : 0.0f; s.s.q = v (i + q); s.s.slope = ch (i + slope); s.chan = ch (i + chan); s.dyn = Node::on (i + dyn) && eq::canMove (s.s.type); s.range = v (i + range);
+    B.fresh = Node::on (i + since26) || Node::on (i + relAuto) || (ch (i + ext) == 1 && ch (i + scBand) == 0); if (B.fresh && s.dyn) readFollower (B, b);
+    B.ext = ch (i + ext) == 1; B.thr = v (i + thr); B.att = timeCoef (v (i + att), sr); B.rel = timeCoef (releaseMs (param (b, rel).eff, false), sr); B.dc.set (tanHz ((float) s.s.hz, sr), 1.0f / juce::jlimit (0.3f, 12.0f, (float) s.s.q));
+}
+
+void ProEq::readFollower (Band& B, int b)
+{
+    const int i = index (b, 0); const auto& s = B.slot; const bool side = ch (i + ext) == 1; BandFollower::Settings f;
+    f.autoRelease = Node::on (i + relAuto); f.attackMs = v (i + att); f.releaseMs = releaseMs (param (b, rel).eff, Node::on (i + since26)); f.threshold = v (i + thr); f.range = s.range; f.hz = (float) s.s.hz; f.q = (float) s.s.q; f.maxQ = side ? 2.5f : 12.0f; f.channel = side ? (int) stereo : s.chan;
+    f.listen = side && ch (i + scBand) == 0 ? BandFollower::broadband : s.s.type == eq::lowShelf ? BandFollower::lowPass : s.s.type == eq::highShelf ? BandFollower::highPass : BandFollower::bandPass; B.follow.set (f, sr);
 }
 
 // When the level in the band's own region crosses the threshold the gain moves towards Range. With a sidechain the band's channel does not matter: a mono kick triggers a Side band too
+// Bands made before 2.6 only; the others use BandFollower
 void ProEq::detect (Band& B, const float* l, const float* r, int n)
 {
     auto& s = B.slot; if (! s.dyn) { if (B.env > 0) { B.env = 0; for (auto& x : B.det) x.reset(); } B.d = 0; B.k = 0; return; }
@@ -173,13 +197,15 @@ void ProEq::process (float* l, float* r, int n, const ChunkInfo& ci)
     float dl[kChunk], dr[kChunk]; std::copy (l, l + n, dl); std::copy (r, r + n, dr); if (lin != nullptr) lin->dry.process (dl, dr, n);
     // The sidechain is aligned with the clean sound the detector looks at: delayed with it in Linear Phase, no delay in the other modes. Counts as silence when not connected
     static const float silence[kChunk] {}; float el[kChunk], er[kChunk]; const float *xl = ci.sideL, *xr = ci.sideR; if (xl == nullptr) xl = xr = silence; else if (lin != nullptr) { std::copy (xl, xl + n, el); std::copy (xr, xr + n, er); lin->side.process (el, er, n); xl = el; xr = er; }
-    for (int b = 0; b < maxBands; ++b) { auto& B = bands[b]; read (B, b); if (! B.slot.on) { if (B.slot.dyn || B.env > 0) { B.slot.dyn = false; detect (B, dl, dr, n); dynUi[b] = 0; } continue; } if (B.ext) detect (B, xl, xr, n); else detect (B, dl, dr, n); dynUi[b].store (B.d, std::memory_order_relaxed); levelUi[b].store (B.slot.dyn ? B.lvl : -100.0f, std::memory_order_relaxed); }
+    for (int b = 0; b < maxBands; ++b) { auto& B = bands[b]; read (B, b); const bool follows = B.fresh && B.slot.on && B.slot.dyn; if (! follows && ! B.follow.resting()) B.follow.reset();
+        if (follows) { B.d = B.follow.process (B.ext ? xl : dl, B.ext ? xr : dr, n); B.k = std::pow (10.0f, B.d * 0.05f) - 1; B.lvl = B.follow.level; dynUi[b].store (B.d, std::memory_order_relaxed); levelUi[b].store (B.lvl, std::memory_order_relaxed); continue; }
+        if (! B.slot.on) { if (B.slot.dyn || B.env > 0) { B.slot.dyn = false; detect (B, dl, dr, n); dynUi[b] = 0; } continue; } if (B.ext) detect (B, xl, xr, n); else detect (B, dl, dr, n); dynUi[b].store (B.d, std::memory_order_relaxed); levelUi[b].store (B.slot.dyn ? B.lvl : -100.0f, std::memory_order_relaxed); }
     if (lin != nullptr) linearPath (l, r, n); else { const bool matched = ch (phase) != zeroLatency; for (auto& B : bands) if (B.live || B.slot.on) serial (B, l, r, n, matched); } cold = false;
     const float a = ag.update (dl, dr, l, r, n, Node::on (autoGain)); soloPath (l, r, n);
     if (const float t = db (v (out)) * a; gainOut.first || t != 1.0f || gainOut.cur != 1.0f) { gainOut.to (t, n); if (gainOut.step != 0 || gainOut.cur != 1.0f) for (int i = 0; i < n; ++i) { const float g = gainOut.next(); l[i] *= g; r[i] *= g; } gainOut.set (t); }
 
     if (feed.load (std::memory_order_relaxed) <= 0) return; feed.fetch_sub (n, std::memory_order_relaxed); auto h = tapHead.load (std::memory_order_relaxed);
-    for (int i = 0; i < n; ++i, ++h) { const auto k = (size_t) (h & (tapSize - 1)); tapPre[k].store (0.5f * (dl[i] + dr[i]), std::memory_order_relaxed); tapPost[k].store (0.5f * (l[i] + r[i]), std::memory_order_relaxed); } tapHead.store (h, std::memory_order_release);
+    for (int i = 0; i < n; ++i, ++h) { const auto k = (size_t) (h & (tapSize - 1)); tapPre[k].store (0.5f * (dl[i] + dr[i]), std::memory_order_relaxed); tapPost[k].store (0.5f * (l[i] + r[i]), std::memory_order_relaxed); tapSide[k].store (0.5f * (xl[i] + xr[i]), std::memory_order_relaxed); } tapHead.store (h, std::memory_order_release);
 }
 
 Module* makeProEq() { return new ProEq(); }

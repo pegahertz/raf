@@ -124,9 +124,12 @@ private:
 };
 
 // Small button defined by a drawing
+// "LIVE": this part plays a faster engine than the one it is set to (Live mode)
+void paintLiveTag (juce::Graphics&, juce::Rectangle<float>); constexpr int liveTagW = 28, liveTagH = 13;
+
 struct IconButton : juce::Button
 {
-    enum Kind { power, close, link, prev, next, undo, redo, mute, solo, expand, delta, scope, pad };
+    enum Kind { power, close, link, prev, next, undo, redo, mute, solo, expand, delta, scope, pad, dynamic };
     IconButton (Kind k, const char* tip, juce::Colour on = col::text) : Button ({}), kind (k), onColour (on) { setTooltip (tr (tip)); }
     void paintButton (juce::Graphics&, bool over, bool down) override;
     Kind kind; juce::Colour onColour;

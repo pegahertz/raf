@@ -33,7 +33,7 @@ li + li { margin-top: 6px; }
 strong { color: var(--ink); font-weight: 700; }
 .sheet .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding: 0; list-style: none; }
 .badges li { margin: 1px; }
-.sheet img.vst { margin-top: 16px; }
+
 .sheet .win { margin-top: 22px; }
 .sheet .win figcaption { color: var(--ink); }
 .up { display: none; }
@@ -91,7 +91,7 @@ footer a { color: var(--sun); }
 </defs></svg>
 
 <nav class="nav glass" aria-label="Main">
-  <a class="name" href="index.html">Raf <span class="badge leaf">v<span data-version>2.5.0</span></span></a>
+  <a class="name" href="index.html">Raf <span class="badge leaf">v<span data-version>2.6.0</span></span></a>
   <a href="index.html#features">FL Features</a>
   <a href="index.html#modules">Modules</a>
   <a href="manual.html" aria-current="page">Manual</a>
@@ -106,7 +106,7 @@ footer a { color: var(--sun); }
     <li><a href="#start">1. Getting started</a>
       <ol><li><a href="#install">Installation</a></li><li><a href="#window">The window</a></li><li><a href="#automation">FL automation</a></li><li><a href="#theme">Theme</a></li><li><a href="#keyboard">Space and Ctrl+Z</a></li></ol></li>
     <li><a href="#routing">2. Signal flow and routing</a>
-      <ol><li><a href="#lanes">Lanes</a></li><li><a href="#multiband">Multiband</a></li><li><a href="#midside">Mid/Side</a></li><li><a href="#hosting">Hosting VST3 effects</a></li><li><a href="#latency">Latency</a></li><li><a href="#sidechain">Sidechain</a></li></ol></li>
+      <ol><li><a href="#lanes">Lanes</a></li><li><a href="#multiband">Multiband</a></li><li><a href="#midside">Mid/Side</a></li><li><a href="#hosting">Hosting VST3 effects</a></li><li><a href="#latency">Latency</a></li><li><a href="#live">Live mode</a></li><li><a href="#sidechain">Sidechain</a></li></ol></li>
     <li><a href="#modulation">3. Modulation</a>
       <ol><li><a href="#connect">Connecting</a></li><li><a href="#macros">Macros and X/Y pad</a></li><li><a href="#modulators">Modulators</a></li><li><a href="#cross">Cross-modulation</a></li></ol></li>
     <li><a href="#modules">4. Modules</a>
@@ -121,9 +121,9 @@ footer a { color: var(--sun); }
 <main>
 <section class="sheet glass">
 <h1>Raf user manual</h1>
-<p>For version 2.5.0. Raf is a modular effect rack for FL Studio on Windows (VST®3, 64-bit). Use <kbd>Ctrl+F</kbd> to search this page, and click a picture to see it at full size.</p>
-<ul class="badges"><li class="badge leaf">v2.5.0</li><li class="badge">WIN64 · VST3</li><li class="badge">AGPLv3</li><li class="badge">0 ALLOC</li></ul>
-<img class="vst" src="assets/vst-compatible.png" width="504" height="332" alt="VST Compatible">
+<p>For version 2.6.0. Raf is a modular effect rack for FL Studio on Windows (VST®3, 64-bit). Use <kbd>Ctrl+F</kbd> to search this page, and click a picture to see it at full size.</p>
+<ul class="badges"><li class="badge leaf">v2.6.0</li><li class="badge">WIN64 · VST3</li><li class="badge">AGPLv3</li><li class="badge">0 ALLOC</li></ul>
+
 <figure class="win glass">
   <figcaption class="bar"><span class="led"></span>RAF_RACK.VST3<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
   <a class="shot" href="assets/raf-dark.png" data-title="RAF_RACK.VST3"><img src="assets/raf-dark.png" width="1920" height="1200" loading="lazy" alt="The whole rack: top bar, eight macros, four lanes with effect cards, modulators"></a>
@@ -221,6 +221,17 @@ footer a { color: var(--sun); }
 <p>Raf aligns parallel lanes and bands inside the rack and reports the total to FL Studio, which compensates it. Dry/Wet, lane Mix and Delta stay aligned as well. The reported value is the sum of all lanes, so switching between serial and parallel does not change it. With latency in several parallel lanes it is higher than strictly needed.</p>
 <p>Two modules are slow enough to notice when you play live: Pitch Shifter in Poly mode (150 ms) and Spectral FX (43 ms at 48 kHz).</p>
 
+<h3 id="live">Live mode</h3>
+<p>Press <strong>Live</strong> in the top bar when you play or record through Raf. Everything that needs a long delay plays in a faster version, and what is affected carries a <strong>LIVE</strong> tag:</p>
+<ul>
+  <li>Pitch Shifter in Poly and Poly Formant plays as Classic.</li>
+  <li>Spectral FX lets the sound through untouched.</li>
+  <li>Linear Phase in Pro EQ plays as Natural Phase, Lin Phase in Multiband as Min Phase.</li>
+  <li>Protect is off. Fuse stays on.</li>
+</ul>
+<p>What is left is at most 1.3 ms for each Drive, Filter, Limiter, Time Shaper or Time / Tape. Hosted VST3 effects keep their own latency. Live changes no setting and no patch; it is saved with the FL project. Switch it off and the rack sounds exactly as before.</p>
+<p>When FL renders, Raf uses the full engines by itself. FL has to tell the plugin: keep <strong>Notify about rendering mode</strong> on in the wrapper's <strong>Processing</strong> tab, or switch Live off before you export.</p>
+
 <h3 id="sidechain">Sidechain</h3>
 <p>Route the source track to Raf's mixer track as a sidechain in FL. Then open the plugin wrapper's settings, <strong>Processing</strong> tab, and choose that input. Compressor, Gate, Ring Mod, the dynamic bands of Pro EQ, Follower, Envelope and Pitch Tracker can listen to it.</p>
 <p>The sidechain is delayed to match modules with latency in front of the listener. Projects made before 2.2 keep the old timing. To change that, right-click the card's title and choose <strong>Align sidechain timing</strong>.</p>
@@ -296,14 +307,18 @@ footer a { color: var(--sun); }
 
 <p><strong>Pro EQ</strong></p>
 <figure class="win glass">
-  <figcaption class="bar"><span class="led"></span>PRO_EQ_SOLO.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
-  <a class="shot" href="assets/raf-proeq.png" data-title="PRO_EQ_SOLO.VIEW"><img src="assets/raf-proeq.png" width="1920" height="891" loading="lazy" alt="Pro EQ, large editor: a dynamic band is soloed and its range is lit"></a>
+  <figcaption class="bar"><span class="led"></span>PRO_EQ.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+  <a class="shot" href="assets/raf-proeq.png" data-title="PRO_EQ.VIEW"><img src="assets/raf-proeq.png" width="1920" height="891" loading="lazy" alt="Pro EQ, large editor: a dynamic band at 62 Hz listens to a kick on the sidechain, drawn as an orange line"></a>
 </figure>
 <ul>
+  <li><strong>Drag the curve</strong> (large editor): near the curve a dot with a plus sign appears. Drag it, and a new band comes out of the curve. Anywhere else a faint preview shows the band a double-click would add, with frequency, note and gain.</li>
   <li><strong>Double-click</strong> an empty spot to add a band. The type follows the frequency: Low Shelf below 100 Hz, High Shelf above 8 kHz, Bell in between. Double-click a node to set its gain to 0 dB.</li>
   <li><strong>Drag</strong> a node for Freq and Gain, use the <strong>wheel</strong> for Q. <kbd>Shift</kbd> makes both finer.</li>
-  <li><strong>Right-click</strong> a node for type, slope (12, 24, 48 dB/oct on cuts), channel (Stereo, Mid, Side, Left, Right), Dynamic, Solo and Delete band.</li>
-  <li><strong>Dynamic</strong>: when the band's own region passes Threshold, the gain moves by up to Range. Negative Range turns down, positive turns up. <strong>Trigger</strong> can be the sidechain. In the large editor the bar at the left shows the level and lets you drag Threshold.</li>
+  <li><strong>Right-click</strong> a node for type, slope (12, 24, 48 dB/oct on cuts), channel (Stereo, Mid, Side, Left, Right), Dynamic, Bypass band, Solo and Delete band. In the large editor the selected node has four buttons beside it when the mouse is near: bypass, solo, dynamic and delete.</li>
+  <li><strong>Dynamic</strong>: when the band's own region passes Threshold, the gain moves by up to Range. Negative Range turns down, positive turns up. <strong>Trigger</strong> can be the sidechain. In the large editor the bar at the left shows the level and lets you drag Threshold, and the handle above or below the node sets Range.</li>
+  <li><strong>SC Listen</strong> (with Trigger on Sidechain): <strong>Full</strong> reacts to the whole sidechain, best for a kick. <strong>Band</strong> reacts only to the part of it around the band's frequency.</li>
+  <li><strong>Auto Release</strong>: on in new bands. After a short hit the band is back within about 30 ms, after a long loud passage it takes up to 300 ms, so the sound does not flutter. Switch it off to set <strong>Release</strong> by hand, from 1 ms. Bands made before 2.6 keep their timing; right-click the node and choose <strong>Fast detector, release from 1 ms</strong> to update one.</li>
+  <li><strong>Spectrum</strong>: the menu at the top right shows the input, the output or both. <strong>Sidechain</strong> adds the sidechain as an orange line; it also appears by itself while a band listens to it. <strong>Freeze</strong> holds the picture.</li>
   <li><strong>Solo</strong>: in the large editor press <kbd>S</kbd> for the selected band, or hold <kbd>Alt</kbd> and drag a node to listen only while you hold it. The range you hear is lit in the graph.</li>
   <li><strong>Phase</strong>: Natural Phase (default) and Zero Latency add no latency. Natural Phase keeps the analogue shape up to the top. Linear Phase does not shift phase and adds 32, 53 or 96 ms at 48 kHz, depending on Resolution.</li>
 </ul>
@@ -335,6 +350,7 @@ footer a { color: var(--sun); }
   <a class="shot" href="assets/raf-dynamics.png" data-title="DYNAMICS_OTT.VIEW"><img src="assets/raf-dynamics.png" width="1920" height="891" loading="lazy" alt="FET and Opto compressors, Multiband OTT and Limiter with moving level graphs"></a>
 </figure>
 <p><strong>Compressor modes.</strong> <strong>Clean</strong> is a transparent VCA. <strong>FET</strong> is modelled on the behaviour of the 1176: it listens to its own output, its attack reaches microseconds and it adds a little harmonic colour. <strong>Opto</strong> is modelled on the LA-2A: soft knee, RMS detection, and a release in two stages that gets longer the longer you compress. Attack and Release have their own range in each mode. <strong>SC HPF</strong> cuts lows from what the detector hears, so a kick does not pump the rest.</p>
+<p><strong>OTT, Smooth Gain.</strong> Since 2.6 the gain of each band glides instead of jumping between two samples, so quiet and driven sound at Upward 100% does not crackle. Projects made before 2.6 open with the old gain. To switch, right-click the title and choose <strong>Smooth gain, no crackle</strong>.</p>
 <p><strong>OTT, Clean Upward.</strong> New OTT modules raise quiet sound without a spike on the first note after silence. Projects made before 2.5 open with the old behaviour and sound the same as before. To switch, right-click the title and choose <strong>Clean upward onset</strong>. The entry <strong>Smooth crossover sweeps</strong> does the same for projects made before 2.4 that modulate Low X or High X.</p>
 
 <h3 id="movement">Modulation and pitch</h3>
@@ -398,7 +414,7 @@ footer a { color: var(--sun); }
   <li><strong>Match</strong>: press it while audio plays. Raf compares the loudness (K-weighted) of input and output for about a second, up to 2.5 s when there are gaps, and sets Output once. It does not keep working afterwards. One <kbd>Ctrl+Z</kbd> restores Output. Without a signal it says so and changes nothing.</li>
   <li><strong>Auto Gain</strong> in Drive, Multiband OTT and Pro EQ works all the time, slowly, and keeps the module as loud as its input.</li>
   <li><strong>Oscilloscope and correlation</strong>: the scope button in the top bar. <strong>Pitch</strong> holds three cycles of the note still; 1/4, 1/2 and 1 Bar are locked to the tempo. The correlation meter shows +1 for mono, 0 for unrelated sides and negative values for sound that cancels in mono.</li>
-  <li><strong>Protect</strong> (next to Output): <strong>Off</strong> is the default. <strong>Soft Clip</strong> rounds peaks and adds 69 samples. <strong>TP Limit</strong> keeps true peaks under -0.1 dBTP and adds 111 samples at 48 kHz.</li>
+  <li><strong>Protect</strong> (next to Output): <strong>Off</strong> is the default. <strong>Soft Clip</strong> rounds peaks and adds 69 samples. <strong>TP Limit</strong> keeps true peaks under -0.1 dBTP and adds 111 samples at 48 kHz. In Live mode it is off.</li>
   <li><strong>Fuse</strong>: always on, no switch. It silences broken samples (NaN or Inf) and stops the output at +18 dBFS. Below +15 dBFS it does not touch the sound. It protects your ears and speakers and is not a mixing tool.</li>
   <li><strong>Lane ceiling</strong>: every lane that runs an effect, and the output while effects run, also ends with a DC blocker and a soft ceiling. The ceiling starts at +6 dBFS and stops at +9 dBFS; below that it leaves the sound alone.</li>
 </ul>
@@ -469,6 +485,7 @@ footer a { color: var(--sun); }
     <tr><th scope="row">Double-click a curve</th><td>Add a point, or delete the one under the mouse</td></tr>
     <tr><th scope="row"><kbd>Shift</kbd> while dragging a point</th><td>Ignore the grid</td></tr>
     <tr><th scope="row"><kbd>Shift</kbd> while drawing in Step Seq</th><td>Snap levels to eight steps</td></tr>
+    <tr><th scope="row">Drag the curve in the large Pro EQ</th><td>Pull a new band out of it</td></tr>
     <tr><th scope="row"><kbd>S</kbd> in the large Pro EQ</th><td>Solo the selected band</td></tr>
     <tr><th scope="row"><kbd>Alt</kbd> + drag a Pro EQ node</th><td>Solo it while you hold the mouse button</td></tr>
     <tr><th scope="row">Wheel on a Pro EQ node</th><td>Q</td></tr>
@@ -481,7 +498,7 @@ footer a { color: var(--sun); }
 
 <footer>
   <div class="dither" aria-hidden="true"></div>
-  <div class="ground"><div class="wrap"><p>Raf 2.5.0 · GNU AGPLv3 · <a href="https://pegahertz.github.io/raf/">pegahertz.github.io/raf</a> · <a href="https://github.com/pegahertz/raf">Source</a></p><p>VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio is a trademark of Image-Line. Raf is not affiliated with either.</p></div></div>
+  <div class="ground"><div class="wrap"><p>Raf 2.6.0 · GNU AGPLv3 · <a href="https://pegahertz.github.io/raf/">pegahertz.github.io/raf</a> · <a href="https://github.com/pegahertz/raf">Source</a></p><p>VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio is a trademark of Image-Line. Raf is not affiliated with either.</p></div></div>
 </footer>
 
 <script>

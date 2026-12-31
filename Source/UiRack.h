@@ -20,7 +20,7 @@ public:
 private:
     void tick() override; void rebuildParams(); int visibleHash() const; void showMenu() { menu().showMenuAsync (juce::PopupMenu::Options()); } void layoutParent(); void toggleCollapsed(); int columns (int width) const { return juce::jmax (3, (width - 8) / 66); } int buttonsH() const { return hosted == nullptr ? 0 : hosted->inst ? 28 : 58; } int rowsIn (int height) const { const int h = height - headerH - buttonsH() - 6; return h / 54 >= 2 ? h / 54 : h >= 92 ? 2 : 1; } bool tight() const { return getWidth() < 100; } bool folded() const { return ui.compact && module->collapsed; } bool onHeader (int y) const { return y < headerH || folded(); }
     Ui& ui; HostedModule* hosted = nullptr; std::unique_ptr<ModuleView> view; juce::OwnedArray<ParamControl> controls; IconButton power { IconButton::power, "On / off (bypass)" }, close { IconButton::close, "Remove" }, delta { IconButton::delta, "Delta: hear only what this effect changes", col::warn };
-    juce::TextButton open, embed, learn; juce::PopupMenu paramList(); void pin (int paramIndex); int hash = -1; bool dragging = false, headerOver = false, lastBypass = false, lastDelta = false; juce::Colour colour;
+    juce::TextButton open, embed, learn; juce::PopupMenu paramList(); void pin (int paramIndex); int hash = -1; bool dragging = false, headerOver = false, lastBypass = false, lastDelta = false, lastLive = false; juce::Colour colour;
 };
 
 class LaneView : public juce::Component, public juce::DragAndDropTarget, private Ticker

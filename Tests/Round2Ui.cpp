@@ -219,33 +219,84 @@ void round2Shots (const String& dir)
 }
 
 //==============================================================================
-// Pictures for the README and the web site
+// Pictures for the README and the web site; RAF_SCENES picks some of them (raf-proeq is proeq-v2-dark of round3shots, cut to 1920 x 891)
 void siteShots (const String& dir)
 {
-    const File out (dir); out.createDirectory(); std::unique_ptr<RafProcessor> p;
-    auto shot = [&] (const String& name, Module* editor, int w = 1280, int h = 800, bool compact = false)
+    const File out (dir); out.createDirectory(); std::unique_ptr<RafProcessor> p; const auto want = StringArray::fromTokens (SystemStats::getEnvironmentVariable ("RAF_SCENES", {}), ",", {});
+    auto wanted = [&] (const char* n) { return want.isEmpty() || want.contains (n); };
+    using Vals = std::initializer_list<std::pair<const char*, float>>; using Sound = std::function<void (int64, double, float&, float&)>; using Hook = std::function<void (Desk&, int)>;
+    const Sound drums = [] (int64 i, double q, float& l, float& r) { beat (i, q, l, r); };
+    const Sound bass = [] (int64 i, double q, float& l, float& r) { float a = 0, b = 0; beat (i, q, a, b); const float s = 0.30f * tone (i, 110) + 0.16f * tone (i, 220) + 0.10f * tone (i, 330) + 0.05f * tone (i, 550), w = 0.05f * tone (i, 441); l = s + w + 0.05f * a; r = s - w + 0.05f * b; };
+    auto set = [] (Node& n, Vals v) { for (auto& [id, x] : v) { auto* q = n.find (id); if (q == nullptr) { std::cout << "MISSING " << id << std::endl; continue; } q->setValue (x); } return n.id; };
+    auto fx = [&] (int lane, const char* type, Vals v) { return set (*p->rack.addInternal (lane, -1, type), v); };
+    auto mod = [&] (const char* type, Vals v) { return set (*p->rack.addModulator (type), v); };
+    auto M = [] (int i) { return Rack::macroSourceId (i); };
+    auto macros = [&] (std::vector<std::pair<const char*, float>> v) { for (int i = 0; i < (int) v.size(); ++i) { p->rack.macroNames[i] = v[(size_t) i].first; p->rack.macros->params[i]->setBase (v[(size_t) i].second); } };
+    auto named = [&] (const char* n) { p->rack.presetName = n; p->rack.commit(); p->rack.resetHistory(); };
+    auto shot = [&] (const String& name, Module* editor, int w, int h, float zoom, int cropH, const Sound& sound, Hook hook = {}, bool compact = false)
     {
         p->uiCompact = compact; (compact ? p->uiCompactW : p->uiWidth) = w; (compact ? p->uiCompactH : p->uiHeight) = h; Desk d (*p); if (editor) d.raf().toggleEditor (editor); pump (80);
-        { Tape t (*p); for (int i = 0; i < 190; ++i) { t.go (3, beat, 0); dynamic_cast<Timer*> (d.ed.get())->timerCallback(); } }
-        d.raf().repaint(); const auto im = pictureOf (*d.ed, 1.5f); const File f = out.getChildFile (name + ".png"); f.deleteFile(); FileOutputStream os (f); PNGImageFormat().writeImageToStream (im, os); check (im.isValid(), name);
+        { Tape t (*p); for (int i = 0; i < 190; ++i) { if (hook) hook (d, i); t.go (3, sound, 0); dynamic_cast<Timer*> (d.ed.get())->timerCallback(); pump (12); } }
+        d.raf().repaint(); auto area = d.ed->getLocalBounds(); if (cropH > 0) area = area.withHeight (cropH); const auto im = d.ed->createComponentSnapshot (area, true, zoom);
+        const File f = out.getChildFile (name + ".png"); f.deleteFile(); FileOutputStream os (f); PNGImageFormat().writeImageToStream (im, os); check (im.isValid(), name); std::cout << "param " << name << " " << im.getWidth() << "x" << im.getHeight() << std::endl;
     };
-    auto patch = [&] (const String& name) { p = make(); Presets::loadFactory (p->rack, PatchLibrary::factoryIndex (name)); p->rack.resetHistory(); };
-    auto themed = [&] (const String& dark, const String& light, auto&& draw) { draw (dark); if (const auto lt = flLightTheme(); lt.existsAsFile()) { SharedResourcePointer<ThemeManager> tm; tm->set (ThemeManager::fromFile, lt); draw (light); tm->set (ThemeManager::rafDark); } };
-    {
-        p = make(); auto& r = p->rack; using Vals = std::initializer_list<std::pair<const char*, float>>; auto set = [] (Node& n, Vals v) { for (auto& [id, x] : v) n.find (id)->setValue (x); return n.id; };
-        auto fx = [&] (int lane, const char* type, Vals v) { return set (*r.addInternal (lane, -1, type), v); }; auto mod = [&] (const char* type, Vals v) { return set (*r.addModulator (type), v); };
-        { auto q = r.addInternal (0, -1, "proeq"); bandOf (*q, 1, eq::lowCut, 32, 0, 0.707f); bandOf (*q, 2, eq::bell, 240, -4, 1.2f); bandOf (*q, 3, eq::highShelf, 5200, 3, 0.707f); }
-        const int c = fx (0, "comp", { { "mode", 2 }, { "thr", -24 }, { "ratio", 4 } }), l = fx (1, "ladder", { { "cut", 420 }, { "res", 0.45f }, { "drive", 9 } }), d = fx (1, "dist", { { "type", 3 }, { "drive", 14 }, { "out", -9 } });
-        const int t = fx (2, "tshape", { { "tpat", 5 }, { "vpat", 3 } }); fx (2, "delay", { { "mix", 0.25f } }); const int v = fx (3, "reverb", { { "mix", 0.2f } }); fx (3, "limit", { { "gain", 2 } }); r.lane (0).link = true; r.lane (1).find ("gain")->setValue (-7); r.changed();
-        const int o = mod ("lfo", { { "mseg", 1 }, { "div", 8 } }), e = mod ("env", { { "trig", 0 }, { "att", 4 }, { "dec", 220 }, { "sus", 0.35f } }), s = mod ("steps", { { "div", 11 } });
-        const char* const names[] { "Growl", "Grit", "Space", "Cutoff", "Squash" }; const float at[] { 0.45f, 0.35f, 0.3f, 0.55f, 0.4f }; for (int i = 0; i < 5; ++i) { r.macroNames[i] = names[i]; r.macros->params[i]->setBase (at[i]); } auto M = [] (int i) { return Rack::macroSourceId (i); };
-        r.connect (o, l, "cut", 0.32f); r.connect (M (3), l, "cut", 0.25f); r.connect (M (0), l, "res", 0.3f); r.connect (e, d, "drive", 0.3f); r.connect (M (1), d, "drive", 0.3f); r.connect (s, t, "tmix", -0.4f); r.connect (M (2), v, "mix", 0.4f); r.connect (M (4), c, "thr", -0.25f);
-        r.presetName = "Bass design"; r.commit(); r.resetHistory(); themed ("raf-dark", "raf-light", [&] (const String& x) { shot (x, nullptr); });
-    }
-    patch ("Vocal Halo"); shot ("raf-compact", nullptr, 1200, 360, true);
-    p = make(); auto& r = p->rack; auto m = r.addInternal (0, -1, "proeq"); auto& q = dynamic_cast<ProEq&> (*m); bandOf (*m, 1, eq::lowCut, 38, 0, 0.707f); bandOf (*m, 2, eq::bell, 310, 0, 1.1f, ProEq::stereo, true); bandOf (*m, 3, eq::bell, 2600, -3.5f, 1.8f); bandOf (*m, 4, eq::highShelf, 8200, 4, 0.707f, ProEq::side); bandOf (*m, 5, eq::bell, 95, 3, 0.9f, ProEq::mid); q.selected = 1; r.presetName = "Drum bus"; r.changed(); r.resetHistory();
-    themed ("raf-proeq", "raf-proeq-light", [&] (const String& x) { shot (x, m.get()); });
+    auto editing = [&] (const char* type, const char* name) { p = make(); auto m = p->rack.addInternal (0, -1, type); p->rack.presetName = name; return m; };
 
-    p = make(); auto& k = p->rack; auto s = k.addInternal (0, -1, "spect"); s->find ("scale")->setValue (2); s->find ("root")->setValue (9); s->find ("blur")->setValue (0.25f); s->find ("gate")->setValue (-66); k.presetName = "Scale lock"; k.changed(); k.resetHistory();
-    themed ("raf-spectral", "raf-spectral-light", [&] (const String& x) { shot (x, s.get()); });
+    if (wanted ("rack"))
+    {
+        p = make(); auto& r = p->rack; { auto q = r.addInternal (0, -1, "proeq"); bandOf (*q, 1, eq::lowCut, 32, 0, 0.707f); bandOf (*q, 2, eq::bell, 240, -4, 1.2f); bandOf (*q, 3, eq::highShelf, 5200, 3, 0.707f); }
+        const int c = fx (0, "comp", { { "mode", 2 }, { "thr", -20 }, { "ratio", 3 }, { "gain", 4 } }), l = fx (1, "ladder", { { "cut", 620 }, { "res", 0.4f }, { "drive", 9 } }), d = fx (1, "dist", { { "type", 3 }, { "drive", 12 }, { "out", -6 } });
+        const int t = fx (2, "tshape", { { "tpat", 5 }, { "vpat", 3 }, { "tmix", 0.6f } }); fx (2, "delay", { { "mix", 0.25f } }); const int v = fx (3, "reverb", { { "mix", 0.2f } }); fx (3, "limit", { { "gain", 7 } }); r.lane (0).link = true; r.lane (1).find ("gain")->setValue (-4); r.changed();
+        const int s = mod ("steps", { { "div", 11 } }), e = mod ("env", { { "trig", 0 }, { "att", 4 }, { "dec", 220 }, { "sus", 0.35f } }), f = mod ("follow", {}), g = mod ("midi", { { "src", 1 } }), o = mod ("lfo", { { "mseg", 1 }, { "div", 8 } }); if (auto* x = dynamic_cast<Modulator*> (r.findNode (o))) if (x->mseg() != nullptr) x->mseg()->set (Mseg::preset (Mseg::pump));
+        macros ({ { "Growl", 0.45f }, { "Grit", 0.35f }, { "Space", 0.3f }, { "Cutoff", 0.55f }, { "Squash", 0.4f }, { "Width", 0.5f }, { "Echo", 0.25f }, { "Time", 0.6f } });
+        r.connect (o, l, "cut", 0.32f); r.connect (M (3), l, "cut", 0.25f); r.connect (M (0), l, "res", 0.3f); r.connect (e, d, "drive", 0.3f); r.connect (M (1), d, "drive", 0.3f); r.connect (s, t, "vmix", -0.4f); r.connect (M (7), t, "tmix", 0.3f); r.connect (M (2), v, "mix", 0.4f); r.connect (f, v, "decay", -0.25f); r.connect (g, v, "damp", 0.2f); r.connect (M (4), c, "thr", -0.25f);
+        named ("Bass design"); shot ("raf-dark", nullptr, 1280, 800, 1.5f, 0, drums);
+        if (const auto lt = flLightTheme(); lt.existsAsFile())
+        {
+            const auto keep = ThemeManager::flOverride; const File cur = File::getSpecialLocation (File::tempDirectory).getChildFile ("raf-test/fl-now/__current.flstheme"); cur.getParentDirectory().createDirectory(); lt.copyFileTo (cur); ThemeManager::flOverride = cur;
+            SharedResourcePointer<ThemeManager> tm; tm->set (ThemeManager::syncFl, {}); shot ("raf-light", nullptr, 1280, 800, 1.5f, 0, drums); tm->set (ThemeManager::rafDark, {}); ThemeManager::flOverride = keep;
+        }
+    }
+    if (wanted ("multiband"))
+    {
+        p = make(); auto& r = p->rack; r.setBands (4); r.split->find ("x1")->setValue (120); r.split->find ("x2")->setValue (850); r.split->find ("x3")->setValue (5200);
+        fx (0, "comp", { { "mode", 1 }, { "thr", -22 }, { "ratio", 4 }, { "gain", 3 } }); fx (0, "stereo", { { "mono", 160 } }); const int d = fx (1, "dist", { { "type", 0 }, { "drive", 14 }, { "out", -5 } }); fx (1, "ladder", { { "cut", 2400 } }); const int c = fx (2, "chorus", { { "mix", 0.4f } }), v = fx (2, "reverb", { { "mix", 0.25f } }); const int e = fx (3, "erosion", { { "amt", 0.35f }, { "mode", 2 } }); fx (3, "trans", { { "att", 0.3f } });
+        const int s = mod ("steps", { { "div", 14 } }), f = mod ("env", { { "dec", 180 } }), o = mod ("lfo", { { "div", 5 } }); macros ({ { "Dirt", 0.4f }, { "Width", 0.35f }, { "Air", 0.5f }, { "Room", 0.3f } });
+        r.connect (o, r.split->id, "x2", 0.12f); r.connect (f, d, "drive", 0.25f); r.connect (s, e, "amt", 0.3f); r.connect (M (0), d, "drive", 0.3f); r.connect (M (1), c, "mix", 0.4f); r.connect (M (2), e, "amt", 0.3f); r.connect (M (3), v, "mix", 0.4f);
+        named ("Four-band drums"); shot ("raf-multiband", nullptr, 1280, 800, 1.5f, 0, drums);
+    }
+    if (wanted ("modxy"))
+    {
+        p = make(); auto& r = p->rack; const int l = fx (0, "filter", { { "cut", 700 }, { "res", 0.35f } }), a = fx (1, "phaser", { { "mix", 0.5f } }), d = fx (1, "dist", { { "type", 7 }, { "drive", 10 }, { "out", -4 } }), n = fx (2, "delay", { { "mix", 0.3f } }), v = fx (3, "reverb", { { "mix", 0.25f } }); fx (0, "comp", { { "thr", -20 } });
+        const int t = mod ("pitch", { { "min", 60 }, { "max", 1000 } }), s = mod ("steps", { { "div", 11 } }), o = mod ("lfo", { { "mseg", 1 }, { "div", 5 } }); if (auto* x = dynamic_cast<Modulator*> (r.findNode (o))) if (x->mseg() != nullptr) x->mseg()->set ({ { 0, 0.1f, 0.3f }, { 0.22f, 0.9f, -0.4f }, { 0.45f, 0.35f, 0 }, { 0.62f, 0.75f, 0.5f }, { 1, 0.1f, 0 } });
+        macros ({ { "Cutoff", 0.62f }, { "Space", 0.44f }, { "Motion", 0.5f }, { "Heat", 0.35f } }); p->padX = 0; p->padY = 1;
+        r.connect (o, l, "cut", 0.3f); r.connect (M (0), l, "cut", 0.25f); r.connect (t, l, "res", 0.25f); r.connect (s, d, "drive", 0.35f); r.connect (M (3), d, "drive", 0.25f); r.connect (M (2), a, "rate", 0.3f); r.connect (o, a, "center", 0.25f); r.connect (M (1), v, "mix", 0.4f); r.connect (M (1), n, "mix", 0.3f); r.connect (s, n, "fb", 0.2f);
+        named ("Moving filter"); shot ("raf-mod-xy", nullptr, 1600, 860, 1.2f, 0, bass, [] (Desk& d, int i) { if (i == 0) { d.raf().setPad (true); d.raf().setScope (true); } });
+    }
+    if (wanted ("spectral"))
+    {
+        auto s = editing ("spect", "Scale lock"); set (*s, { { "scale", 2 }, { "root", 9 }, { "blur", 0.25f }, { "gate", -66 } }); p->rack.changed(); p->rack.resetHistory(); shot ("raf-spectral", s.get(), 1280, 800, 1.5f, 594, drums);
+    }
+    if (wanted ("granulator"))
+    {
+        auto g = editing ("grain", "Live cloud"); set (*g, { { "spray", 0.5f }, { "pos", 900 }, { "dens", 45 }, { "pan", 1.0f }, { "prnd", 0.7f }, { "size", 160 }, { "rev", 0.3f } }); p->rack.changed(); p->rack.resetHistory(); shot ("raf-granulator", g.get(), 1280, 800, 1.5f, 594, drums);
+    }
+    if (wanted ("dynamics"))
+    {
+        p = make(); auto& r = p->rack; const int a = fx (0, "comp", { { "mode", 1 }, { "thr", -13 }, { "ratio", 4 }, { "gain", 3 }, { "hpf", 90 } }); fx (0, "trans", { { "att", 0.3f } }); const int b = fx (1, "comp", { { "mode", 2 }, { "thr", -13 }, { "ratio", 3 }, { "gain", 3 } }); fx (1, "gate", { { "thr", -48 } }); const int c = fx (2, "multi", { { "depth", 0.35f } }); fx (2, "stereo", {}); const int l = fx (3, "limit", { { "gain", 1 }, { "ceil", -1 } }); fx (3, "gain", {}); r.lane (0).link = true; r.changed();
+        const int e = mod ("follow", {}), o = mod ("env", { { "dec", 240 } }); macros ({ { "Smash", 0.45f }, { "Level", 0.4f }, { "OTT", 0.35f }, { "Loud", 0.5f } }); r.connect (M (0), a, "thr", -0.25f); r.connect (M (1), b, "thr", -0.25f); r.connect (M (2), c, "depth", 0.4f); r.connect (M (3), l, "gain", 0.2f); r.connect (e, c, "up", -0.3f); r.connect (o, a, "mix", -0.2f);
+        named ("Parallel glue"); shot ("raf-dynamics", nullptr, 1280, 800, 1.5f, 594, drums);
+    }
+    if (wanted ("scope"))
+    {
+        p = make(); auto& r = p->rack; const int l = fx (0, "ladder", { { "cut", 1600 }, { "res", 0.2f }, { "drive", 8 } }); fx (0, "comp", { { "mode", 1 }, { "thr", -24 }, { "gain", 3 } }); const int c = fx (1, "chorus", { { "mix", 0.45f } }); fx (1, "stereo", { { "mono", 120 }, { "width", 1.3f } }); const int d = fx (2, "dist", { { "type", 7 }, { "drive", 9 }, { "out", -3 } }); fx (2, "reverb", { { "mix", 0.12f } }); r.master->find ("prot")->setValue (2);
+        const int e = mod ("follow", {}), o = mod ("lfo", { { "div", 5 } }); macros ({ { "Cutoff", 0.5f }, { "Wide", 0.4f }, { "Warm", 0.35f } }); r.connect (o, l, "cut", 0.15f); r.connect (M (0), l, "cut", 0.2f); r.connect (M (1), c, "mix", 0.4f); r.connect (M (2), d, "drive", 0.3f); r.connect (e, d, "bias", 0.2f);
+        named ("Mono-safe bass"); p->scopeMode = 0; shot ("raf-scope-delta", nullptr, 1280, 800, 1.5f, 594, bass, [&r] (Desk& k, int i) { if (i == 0) k.raf().setScope (true); if (i == 145) for (auto* b : k.all<TextButton>()) if (b->getButtonText() == "Match" && b->onClick) { b->onClick(); break; } if (i == 180) r.delta = true; }); r.delta = false;
+    }
+    if (wanted ("patches"))
+    {
+        p = make(); Presets::loadFactory (p->rack, PatchLibrary::factoryIndex ("Vocal Halo")); p->rack.resetHistory();
+        shot ("raf-patches", nullptr, 1280, 800, 1.5f, 594, drums, [&] (Desk& d, int i) { if (i == 0) for (auto* b : d.all<TextButton>()) if (b->getButtonText() == p->rack.presetName && b->onClick) { b->onClick(); break; } });
+        p = make(); { fx (0, "comp", { { "mode", 2 }, { "thr", -18 }, { "gain", 2 } }); const int f = fx (0, "ladder", { { "cut", 900 }, { "res", 0.35f } }), d = fx (0, "delay", { { "mix", 0.25f } }); fx (1, "reverb", { { "mix", 0.3f } }); fx (1, "chorus", {}); fx (2, "limit", {}); p->rack.lane (0).link = true; p->rack.changed(); const int o = mod ("lfo", { { "div", 5 } }); macros ({ { "Cutoff", 0.5f }, { "Echo", 0.35f }, { "Room", 0.3f } }); p->rack.connect (o, f, "cut", 0.25f); p->rack.connect (M (0), f, "cut", 0.2f); p->rack.connect (M (1), d, "mix", 0.3f); named ("Moving echo"); } shot ("raf-compact", nullptr, 1200, 360, 1.6f, 0, drums, {}, true);
+    }
 }

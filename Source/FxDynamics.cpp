@@ -2,6 +2,13 @@
 #include "FxBase.h"
 #include "ValueText.h"
 #include "LiveTap.h"
+#include "SmoothOtt.h"
+
+#ifdef _MSC_VER
+ #define RAF_APART __declspec(noinline)      // keeps new code out of the older loops, whose sound has to stay the same bit for bit
+#else
+ #define RAF_APART __attribute__((noinline))
+#endif
 
 using namespace dsp;
 
@@ -184,6 +191,31 @@ struct Multiband : Fx
     {
         add (P::pct ("depth", "Depth", 0.6f)); add (P::lin ("time", "Time", 0.1f, 4, 1, "x")); add (P::pct ("up", "Upward", 1)); add (P::pct ("down", "Downward", 1));
         add (P::lin ("lg", "Low", -24, 24, 0, "dB")); add (P::lin ("mg", "Mid", -24, 24, 0, "dB")); add (P::lin ("hg", "High", -24, 24, 0, "dB")); add (P::log ("f1", "Low X", 40, 600, 100, "Hz")); add (P::log ("f2", "High X", 1000, 10000, 2500, "Hz")); add (P::toggle ("ag", "Auto Gain", false)); add (P::toggle ("smooth", "Smooth X-Over", true).fixed().hide()); add (P::toggle ("linenv", "Clean Upward", true).fixed().hide());
+        add (P::toggle ("safe", "Smooth Gain", true).fixed().hide());
+    }
+    // Since 2.6 (SmoothOtt.h). Projects made before open with it off
+    enum { safe = 12 }; SmoothOtt next[3]; bool ran = false;
+    RAF_APART void processSmooth (float* l, float* r, int n)
+    {
+        const bool match = on (9) || ag.gain() != 1.0f; float dl[kChunk], dr[kChunk]; if (match) { std::copy (l, l + n, dl); std::copy (r, r + n, dr); }
+        if (! ran) { ran = true; if (cleanShare >= 0) for (int k = 0; k < 3; ++k) next[k].take (cleanShare >= 1 ? juce::jmax (-80.0f, toDb (clean[k].slow)) : env[k]); }      // switched on while playing: the level carries on, the rack's declicker takes the step
+        begin (l, r, n); ready = false; float b[3][2][kChunk];
+        if (! plain) for (int k = 0; k < 3; ++k) for (int c = 0; c < 2; ++c) std::copy_n (part[k][c], n, b[k][c]);
+        else for (int i = 0; i < n; ++i) for (int c = 0; c < 2; ++c)
+        {
+            float lo, rest, mid, hi; x1.processSample (c, (c ? r : l)[i], lo, rest); x2.processSample (c, rest, mid, hi); b[0][c][i] = ap.processSample (c, lo); b[1][c][i] = mid; b[2][c][i] = hi;
+            if (fine) for (int k = 0; k < 3; ++k) b[k][c][i] = dsp::mix (b[k][c][i], part[k][c][i], blend (i, n));
+        }
+        float dep[kChunk], up[kChunk], dn[kChunk], og[3][kChunk]; rDep.to (v (0), n); rUp.to (v (2), n); rDn.to (v (3), n); for (int k = 0; k < 3; ++k) rOg[k].to (v (4 + k), n);
+        for (int i = 0; i < n; ++i) { dep[i] = rDep.next(); up[i] = rUp.next(); dn[i] = rDn.next(); for (int k = 0; k < 3; ++k) og[k][i] = rOg[k].next(); }
+
+        static const float dT[3] { -26, -28, -30 }, uT[3] { -36, -38, -40 }, at[3] { 40, 22, 12 }, rl[3] { 220, 160, 100 }; const SmoothOtt::Common common (sr); std::fill_n (l, n, 0.0f); std::fill_n (r, n, 0.0f);
+        for (int k = 0; k < 3; ++k)
+        {
+            next[k].process (b[k][0], b[k][1], n, { dT[k], uT[k], timeCoef (at[k] * v (1), sr), timeCoef (rl[k] * v (1), sr) }, { dep, up, dn, og[k] }, common);
+            for (int i = 0; i < n; ++i) { l[i] += b[k][0][i]; r[i] += b[k][1][i]; }
+        }
+        if (match) { agR.to (ag.update (dl, dr, l, r, n, on (9)), n); for (int i = 0; i < n; ++i) { const float g = agR.next(); l[i] *= g; r[i] *= g; } } else agR.set (1);
     }
     CleanBand clean[3]; float cleanShare = -1;      // share of the clean follower; projects made before 2.5 open with it off and sound as they did
     void init() override { ag.prepare (sr); const juce::dsp::ProcessSpec s { sr, kChunk, 2 }; for (auto* f : { &x1, &x2, &ap, &y1, &y2, &yp }) f->prepare (s); ap.setType (juce::dsp::LinkwitzRileyFilterType::allpass); yp.setType (juce::dsp::LinkwitzRileyFilterType::allpass); }
@@ -196,9 +228,10 @@ struct Multiband : Fx
         for (int i = 0; i < n; ++i) for (int c = 0; c < 2; ++c) { float lo, rest, mid, hi; y1.processSample (c, (c ? r : l)[i], lo, rest); y2.processSample (c, rest, mid, hi); (c ? dr : dl)[i] = yp.processSample (c, lo) + mid + hi; }
         if (fine) for (int i = 0; i < n; ++i) { const float w = blend (i, n); dl[i] = dsp::mix (dl[i], trail[0][i], w); dr[i] = dsp::mix (dr[i], trail[1][i], w); }
     }
-    void clear() override { split.reset(); ready = moving = false; share = -1; lead = 0; x1.reset(); x2.reset(); ap.reset(); for (auto* x : { &rDep, &rUp, &rDn, &rOg[0], &rOg[1], &rOg[2], &agR }) x->reset(); ag.reset(); env[0] = env[1] = env[2] = -60; for (auto& b : clean) b = CleanBand(); cleanShare = -1; }
+    void clear() override { split.reset(); ready = moving = false; share = -1; lead = 0; x1.reset(); x2.reset(); ap.reset(); for (auto* x : { &rDep, &rUp, &rDn, &rOg[0], &rOg[1], &rOg[2], &agR }) x->reset(); ag.reset(); env[0] = env[1] = env[2] = -60; for (auto& b : clean) b = CleanBand(); cleanShare = -1; for (auto& b : next) b.reset(); ran = false; }
     void process (float* l, float* r, int n, const ChunkInfo&) override
     {
+        if (on (safe)) { processSmooth (l, r, n); return; } if (ran) { ran = false; cleanShare = on (11) ? 1.0f : 0.0f; for (int k = 0; k < 3; ++k) { env[k] = juce::jmax (-80.0f, next[k].levelDb()); clean[k].take (env[k]); } }
         const bool match = on (9) || ag.gain() != 1.0f; float dl[kChunk], dr[kChunk]; if (match) { std::copy (l, l + n, dl); std::copy (r, r + n, dr); }
         static const float dT[3] { -26, -28, -30 }, uT[3] { -36, -38, -40 }, at[3] { 40, 22, 12 }, rl[3] { 220, 160, 100 };
         begin (l, r, n); ready = false; rDep.to (v (0), n); rUp.to (v (2), n); rDn.to (v (3), n); float a[3], re[3];

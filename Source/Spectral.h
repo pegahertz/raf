@@ -8,7 +8,7 @@ struct Spectral : Fx
     enum { freeze, blur, shift, prism, formant, tilt, gate, mixp, scale, root, lock };
     static constexpr int order = 11, N = 1 << order, hop = N / 4, B = N / 2 + 1; using C = juce::dsp::Complex<float>;
 
-    Spectral(); int latency() const override { return N - 1; } void init() override; void clear() override; void process (float* l, float* r, int n, const ChunkInfo&) override;
+    Spectral(); bool swappedInLive() const override { return true; } bool bypassedInLive() const override { return true; } int latency() const override { return N - 1; } void init() override; void clear() override; void process (float* l, float* r, int n, const ChunkInfo&) override;
 
     // --- audio -> UI ---  Written ~47 times a second while a screen looks (feed). Power per bin: input (before Gate) and output; note: power of the locked notes
     std::atomic<int> feed { 0 }; std::atomic<juce::uint32> seq { 0 }; std::atomic<float> tapIn[B] {}, tapOut[B] {}, note[ScaleLock::notes] {}, lockUi { 0 }, gateUi { -90 };

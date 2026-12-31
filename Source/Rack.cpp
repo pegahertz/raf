@@ -124,15 +124,15 @@ void Rack::orderMods (Graph& g) const
 
 void Rack::buildGraph()
 {
-    const juce::ScopedLock ml (modelLock); bindHostSlots();
+    const juce::ScopedLock ml (modelLock); bindHostSlots(); const bool fast = wantsLive();
     Graph::Ptr g = new Graph(); int laneLat[kNumLanes] {}; juce::uint64 modes = 0;
     for (int i = 0; i < kNumLanes; ++i)
     {
         auto* L = lanes.getObjectPointerUnchecked (i); auto& gl = g->lanes[i]; static_cast<GraphNode&> (gl) = makeNode (L); gl.lane = L; gl.link = i < bands ? i < bands - 1 : L->link && i < kNumLanes - 1; gl.mono = bands == kMidSide && i < kMidSide;
         for (auto* m : L->modules)
         {
-            GraphModule gm; static_cast<GraphNode&> (gm) = makeNode (m); gm.m = m; gm.hosted = dynamic_cast<HostedModule*> (m); m->syncConfig (sampleRate); gm.cfg = m->cfg; if (m->cfgKey != 0) modes = modes * 1000003u + (juce::uint64) (m->id * 16 + m->cfgKey);
-            const int lat = m->latency(); gm.sideAt = sideAlign && m->canHearSide() ? laneLat[i] : -1; laneLat[i] += lat; gm.dly = getDelay (1000 + m->id, lat); gl.modules.push_back (std::move (gm));
+            GraphModule gm; static_cast<GraphNode&> (gm) = makeNode (m); gm.m = m; gm.hosted = dynamic_cast<HostedModule*> (m); m->lowLatency = fast; gm.skip = fast && m->bypassedInLive(); if (gm.skip) modes = modes * 1000003u + (juce::uint64) (m->id * 16 + 15); m->syncConfig (sampleRate); gm.cfg = m->cfg; if (m->cfgKey != 0) modes = modes * 1000003u + (juce::uint64) (m->id * 16 + m->cfgKey);
+            const int lat = gm.skip ? 0 : m->latency(); gm.sideAt = sideAlign && m->canHearSide() ? laneLat[i] : -1; laneLat[i] += lat; gm.dly = getDelay (1000 + m->id, lat); gl.modules.push_back (std::move (gm));
         }
         gl.dry = getDelay (i, laneLat[i]);
     }
@@ -144,7 +144,7 @@ void Rack::buildGraph()
     }
     // The latency reported to FL is the sum of all lanes; a parallel path fills up the difference. So FL's PDC does not move when the mode or serial/parallel changes
     { int sum = 0; for (int x : laneLat) sum += x; g->pad = getDelay (998, sum - g->latency); g->latency = sum; }
-    if (bands > kMidSide && linSplit)
+    if (bands > kMidSide && linSplit && ! fast)
     {
         if (linXover == nullptr || ! juce::exactlyEqual (linXover->sampleRate, sampleRate)) { float hz[3]; for (int k = 0; k < 3; ++k) { auto* p = split->params[k].get(); hz[k] = p->def.toValue (p->base.load()); if (k > 0) hz[k] = juce::jmax (hz[k], hz[k - 1] * 1.25f); } linXover = new LinCrossover (sampleRate, hz); }
         g->lin = linXover; g->latency += linXover->latency();
@@ -153,7 +153,7 @@ void Rack::buildGraph()
     // The sidechain is read with the same delay as the sound that reaches the module's input; the reported latency does not change
     { const int first = g->lin != nullptr ? g->lin->latency() : 0; int far = 0; for (auto& gl : g->lanes) for (auto& gm : gl.modules) if (gm.sideAt >= 0) { gm.sideAt += first; far = juce::jmax (far, gm.sideAt); }
       if (far == 0) sideRing = nullptr; else if (sideRing == nullptr || sideRing->mask + 1 < far + kMaxBlock) sideRing = new SideRing (juce::nextPowerOfTwo (far + kMaxBlock)); g->side = sideRing; }
-    if (const int m = protection(); m == OutputGuard::off) guard = nullptr; else if (guard == nullptr || guard->mode != m || ! juce::exactlyEqual (guard->sampleRate, sampleRate)) guard = new OutputGuard (m, sampleRate);
+    if (const int m = fast ? (int) OutputGuard::off : protection(); m == OutputGuard::off) guard = nullptr; else if (guard == nullptr || guard->mode != m || ! juce::exactlyEqual (guard->sampleRate, sampleRate)) guard = new OutputGuard (m, sampleRate);
     g->guard = guard;
     for (auto* m : mods) { GraphMod gm; static_cast<GraphNode&> (gm) = makeNode (m); gm.m = m; g->mods.push_back (std::move (gm)); } orderMods (*g);
     // Host Param bindings. Pairs go last: if Sync changes in the same block it is applied first
@@ -176,13 +176,13 @@ void Rack::buildGraph()
     for (auto& gm : g->mods) gm.m->connected = gm.used;
     g->bands = bands; g->layout = (juce::uint64) bands | (g->lin != nullptr ? 1u << 20 : 0u) | (juce::uint64) (guard != nullptr ? guard->mode : 0) << 21 | modes << 24; for (int i = bands; i < kNumLanes; ++i) if (g->lanes[i].link) g->layout |= 16u << i; g->split = makeNode (split.get()); g->master = makeNode (master.get()); g->macros = makeNode (macros.get()); g->masterDry = getDelay (999, g->latency);
     Graph::Ptr old; { const juce::SpinLock::ScopedLockType sl (graphLock); old = current; current = g; }
-    if (old != nullptr) retired.push_back (old);
+    liveBuilt = fast; if (old != nullptr) retired.push_back (old);
     if (const int all = g->latency + guardLatency(); all != latency) { latency = all; if (onLatencyChanged) onLatencyChanged (latency); }
 }
 // Does the phase mode or the protection differ from the one in the built graph (knob, automation, undo)
 bool Rack::configStale() const
 {
-    if (protection() != (guard != nullptr ? guard->mode : 0)) return true; for (auto* l : lanes) for (auto* m : l->modules) if (m->config() != m->cfgKey) return true; return false;
+    const juce::ScopedLock ml (modelLock); if (liveBuilt != wantsLive()) return true; if (! liveBuilt && protection() != (guard != nullptr ? guard->mode : 0)) return true; for (auto* l : lanes) for (auto* m : l->modules) if (m->config() != m->cfgKey) return true; return false;
 }
 
 void Rack::collectGarbage()
@@ -218,6 +218,7 @@ void Rack::changed() { rebuild(); sendChangeMessage(); }
 
 static int bandMode (int n) { return n >= 4 ? 4 : n >= kMidSide ? n : 0; }
 void Rack::setSideAligned (bool b) { if (b == sideAlign) return; { const juce::ScopedLock ml (modelLock); sideAlign = b; } changed(); }
+void Rack::setLive (bool b) { if (b == live) return; live = b; changed(); }
 void Rack::setBands (int n) { n = bandMode (n); if (n == bands) return; { const juce::ScopedLock ml (modelLock); bands = n; } changed(); }
 void Rack::setLinearSplit (bool b) { if (b == linSplit) return; { const juce::ScopedLock ml (modelLock); linSplit = b; } changed(); }
 
@@ -439,15 +440,23 @@ static juce::ValueTree upgradeQuality (const juce::ValueTree& in)
     return t;
 }
 
-// Version 5 gave the Pitch Shifter its Poly engine and Multiband OTT smooth crossovers; version 6 gave OTT the clean upward follower.
+// Version 5 gave the Pitch Shifter its Poly engine and Multiband OTT smooth crossovers; version 6 gave OTT the clean upward follower; version 7 gave OTT its
+// smooth gain and the dynamic bands of Pro EQ a new detector, Auto Release and a sidechain that is heard in full.
 // Older modules lack the switch and open with the engine they were made with; newly added ones start with the new engine
 static juce::ValueTree upgradeEngines (const juce::ValueTree& in)
 {
-    static const struct { const char *type, *id; } engines[] { { "pitch", "p_mode" }, { "multi", "p_smooth" }, { "multi", "p_linenv" } }; auto t = in; bool copied = false;
+    struct Engine { juce::String type, id; float old; };
+    static const std::vector<Engine> engines = []
+    {
+        std::vector<Engine> e { { "pitch", "p_mode", 0 }, { "multi", "p_smooth", 0 }, { "multi", "p_linenv", 0 }, { "multi", "p_safe", 0 } };
+        for (int b = 1; b <= 12; ++b) { const auto id = "p_b" + juce::String (b) + "_"; e.push_back ({ "proeq", id + "ra", 0 }); e.push_back ({ "proeq", id + "scm", 1 }); e.push_back ({ "proeq", id + "det", 0 }); }
+        return e;
+    }();
+    auto t = in; bool copied = false;
     for (auto& e : engines) for (int l = 0; l < in.getNumChildren(); ++l) if (in.getChild (l).hasType ("LANE")) for (int i = 0; i < in.getChild (l).getNumChildren(); ++i)
     {
         const auto m = in.getChild (l).getChild (i); if (m["type"].toString() != e.type || m.hasProperty (e.id)) continue;
-        if (! copied) { t = in.createCopy(); copied = true; } t.getChild (l).getChild (i).setProperty (e.id, 0.0f, nullptr);
+        if (! copied) { t = in.createCopy(); copied = true; } t.getChild (l).getChild (i).setProperty (e.id, e.old, nullptr);
     }
     return t;
 }
@@ -648,8 +657,18 @@ static float peakOf (const float* a, const float* b, int n) { float p = 0; for (
 // The new graph takes over; modules receive the settings objects built with it at the same moment
 void Rack::take() { audioGraph = current; for (auto& gl : audioGraph->lanes) for (auto& gm : gl.modules) gm.m->adopt (gm.cfg.get()); }
 
+// A host may announce a render only with its first block. A render has time: the full engines are built right here, on the render thread, so that
+// not a single sample is rendered with the live ones. This is the only place where processing waits for a lock or allocates, and it never happens while playing
+void Rack::leaveLive()
+{
+    buildGraph(); const juce::SpinLock::ScopedLockType sl (graphLock); if (current == nullptr) return;
+    take(); modeLat = current->latency; modeFade = 1; modeHold = modeDrain = 0; modeOut = false; declick.armed = true;
+    for (auto& gl : audioGraph->lanes) for (auto& gm : gl.modules) if (gm.m->swappedInLive() && ! gm.m->bypass) { gm.m->reset(); gm.m->wetFade = 1; gm.m->warm = 0; gm.m->rested = false; gm.m->snapParams = true; }
+}
+
 void Rack::process (float* l, float* r, int n, const float* sl, const float* sr, const juce::MidiBuffer& midi, const juce::AudioPlayHead::PositionInfo* pos, int hostOffset)
 {
+    if (nonRealtime && liveBuilt) leaveLive();
     for (int o = 0; o < n;)
     {
         {
@@ -784,7 +803,7 @@ void Rack::processSegment (Graph& g, float* l, float* r, int n, const float* sl,
     }
     // Delta: the clean sound goes through the same DC filter as the output and the protection's own path. If nothing changes anything the difference is silence
     const bool diff = delta.load (std::memory_order_relaxed) || deltaFade > 0; if (diff) { std::copy_n (dryL.begin(), n, refL.begin()); std::copy_n (dryR.begin(), n, refR.begin()); if (deltaFade <= 0) { refShield = shield; for (auto& f : refDc) for (auto& x : f) x.reset(); if (g.guard != nullptr) g.guard->clearReference(); }
-        int used = 0; for (int i = first; i < kNumLanes; ++i) if (auto& gl = g.lanes[i]; ! gl.link && (i == 0 || ! g.lanes[i - 1].link) && act (gl)) for (auto& gm : gl.modules) if (const float hz = gm.m->dcHz(); hz > 0 && ! gm.m->bypass && used < 8) { auto& f = refDc[used++]; f[0].setHz (hz, sampleRate); f[1].setHz (hz, sampleRate); for (int s = 0; s < n; ++s) { refL[(size_t) s] = f[0].hp (refL[(size_t) s]); refR[(size_t) s] = f[1].hp (refR[(size_t) s]); } } }
+        int used = 0; for (int i = first; i < kNumLanes; ++i) if (auto& gl = g.lanes[i]; ! gl.link && (i == 0 || ! g.lanes[i - 1].link) && act (gl)) for (auto& gm : gl.modules) if (const float hz = gm.m->dcHz(); hz > 0 && ! gm.off() && used < 8) { auto& f = refDc[used++]; f[0].setHz (hz, sampleRate); f[1].setHz (hz, sampleRate); for (int s = 0; s < n; ++s) { refL[(size_t) s] = f[0].hp (refL[(size_t) s]); refR[(size_t) s] = f[1].hp (refR[(size_t) s]); } } }
     declick.process (l, r, n, clickDecay); if (shield.process (l, r, n, dcCoef, wetAny, ! tailClean, fadeStep)) ++repairs;
     if (g.guard != nullptr)
     {
@@ -845,7 +864,7 @@ void Rack::processLane (Graph& g, GraphLane& gl, float* l, float* r, int n, bool
 
     // Right after the effects: DC and excess level do not reach Gain/Mix or the next lane
     // Leaves the sound alone in a lane without a running effect; skipped after a Limiter, because a DC blocker would push it over the ceiling (the Limiter cleans at its own input)
-    Module* tail = nullptr; bool dc = false; for (auto& gm : gl.modules) if (! gm.m->bypass && (gm.hosted == nullptr || gm.hosted->inst != nullptr)) { tail = gm.m; if (tail->dcFree()) dc = false; else if (tail->addsDc()) dc = true; }
+    Module* tail = nullptr; bool dc = false; for (auto& gm : gl.modules) if (! gm.off() && (gm.hosted == nullptr || gm.hosted->inst != nullptr)) { tail = gm.m; if (tail->dcFree()) dc = false; else if (tail->addsDc()) dc = true; }
     if (L.shield.process (l, r, n, dcCoef, tail != nullptr, dc, fadeStep)) { ++repairs; for (auto& gm : gl.modules) gm.m->reset(); }
     if (tail != nullptr && active) { wetAny = true; tailClean = ! dc; }
     float pk = 0;
@@ -866,7 +885,7 @@ void Rack::processLane (Graph& g, GraphLane& gl, float* l, float* r, int n, bool
 void Rack::processModule (Graph& g, GraphModule& gm, float* l, float* r, int n, ChunkInfo ci)
 {
     if (ci.sideL != nullptr && gm.sideAt > 0) { g.side->read (sideL.data(), sideR.data(), n, gm.sideAt); ci.sideL = sideL.data(); ci.sideR = sideR.data(); }
-    auto& m = *gm.m; const float target = m.bypass ? 0.0f : 1.0f; const double ppq0 = ci.ppq, perSample = 1.0 / ci.samplesPerBeat(); const float *sl = ci.sideL, *sr = ci.sideR;
+    auto& m = *gm.m; const float target = gm.off() ? 0.0f : 1.0f; const double ppq0 = ci.ppq, perSample = 1.0 / ci.samplesPerBeat(); const float *sl = ci.sideL, *sr = ci.sideR;
     const int step = gm.hosted == nullptr ? kChunk : (gm.conns.empty() ? n : 512);
     for (int o = 0; o < n; o += step)
     {

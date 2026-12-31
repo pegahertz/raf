@@ -315,6 +315,11 @@ void SourceHandle::mouseDrag (const MouseEvent& e)
 void SourceHandle::mouseUp (const MouseEvent&) { if (! dragged) ui.setAssign (id); dragged = false; }
 
 //============================================================================== IconButton
+void paintLiveTag (Graphics& g, Rectangle<float> r)
+{
+    r = r.withSizeKeepingCentre ((float) liveTagW, (float) liveTagH); g.setColour (col::macro); g.fillRoundedRectangle (r, 3); g.setColour (col::ink (col::macro)); g.setFont (uiFont (9.5f, true)); g.drawText ("LIVE", r, Justification::centred, false);
+}
+
 void IconButton::paintButton (Graphics& g, bool over, bool)
 {
     const bool on = getToggleState(); auto r = getLocalBounds().toFloat(); const auto c = r.getCentre(); Colour cl = ! isEnabled() ? col::track : on ? onColour : over ? col::text : col::dim; g.setColour (cl); Path p; const PathStrokeType st (1.7f, PathStrokeType::curved, PathStrokeType::rounded);
@@ -329,6 +334,7 @@ void IconButton::paintButton (Graphics& g, bool over, bool)
         case delta: if (on) { g.fillRoundedRectangle (r.withSizeKeepingCentre (jmin (18.0f, r.getWidth()), 16), 3); g.setColour (col::ink (cl)); } p.addTriangle (c.x, c.y - 4.5f, c.x + 5, c.y + 4, c.x - 5, c.y + 4); g.strokePath (p, PathStrokeType (1.7f, PathStrokeType::mitered)); break;
         case scope: for (int i = 0; i <= 16; ++i) { const float x = (float) i / 16, y = c.y - 4.5f * std::sin (x * MathConstants<float>::twoPi); if (i == 0) p.startNewSubPath (c.x - 7, y); else p.lineTo (c.x - 7 + 14 * x, y); } g.strokePath (p, st); break;
         case pad: { const auto box = r.withSizeKeepingCentre (13, 11); g.drawRoundedRectangle (box, 1.5f, 1.3f); g.fillEllipse (box.getX() + 7, box.getY() + 2, 3.5f, 3.5f); g.setOpacity (0.5f); g.fillRect (box.getX() + 1, box.getY() + 3.3f, 11.0f, 1.0f); g.fillRect (box.getX() + 8.3f, box.getY() + 1, 1.0f, 9.0f); break; }
+        case dynamic: for (float s : { -1.0f, 1.0f }) { p.startNewSubPath (c.x - 3, c.y + 2.6f * s); p.lineTo (c.x, c.y + 5.6f * s); p.lineTo (c.x + 3, c.y + 2.6f * s); } p.startNewSubPath (c.x - 4.5f, c.y); p.lineTo (c.x + 4.5f, c.y); g.strokePath (p, PathStrokeType (1.5f, PathStrokeType::curved, PathStrokeType::rounded)); break;
         case mute: case solo: if (on) { g.fillRoundedRectangle (r.withSizeKeepingCentre (17, 15), 3); g.setColour (col::ink (cl)); } g.setFont (uiFont (11.5f, true)); g.drawText (kind == mute ? "M" : "S", getLocalBounds(), Justification::centred); break;
     }
 }

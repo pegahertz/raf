@@ -75,5 +75,5 @@ public:
     static juce::String bandName (int bands, int i); static constexpr int barH = 58, slimH = 34;
 private:
     void tick() override; int splits() const { return ui.rack.getBands() - 1; } float xOf (float hz) const; float hzOf (float x) const; int nearest (float x) const; void drag (float x);
-    Ui& ui; juce::OwnedArray<ParamControl> knobs; juce::TextButton count, phase; int grabbed = -1; float shown = -1; juce::Rectangle<float> axis() const;
+    Ui& ui; juce::OwnedArray<ParamControl> knobs; juce::TextButton count, phase; bool swapped = false; int grabbed = -1; float shown = -1; juce::Rectangle<float> axis() const;
 };

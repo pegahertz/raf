@@ -18,7 +18,7 @@ inline juce::String percentText (int v) { return juce::String (v) + "%"; }
 // std::isfinite cannot be trusted under /fp:fast: look at the exponent bits directly
 inline bool finiteBits (float x) { juce::uint32 b; std::memcpy (&b, &x, 4); return (b & 0x7f800000u) != 0x7f800000u; }
 
-constexpr int kStateVersion = 6;     // "version" of the saved rack; what each step changed: the upgrade functions in Rack.cpp
+constexpr int kStateVersion = 7;     // "version" of the saved rack; what each step changed: the upgrade functions in Rack.cpp
 constexpr int kNumHostSlots = 16;    // number of free "Host Param" slots exposed to FL
 constexpr int kNumLanes   = 7;
 constexpr int kNumMacros  = 8;
@@ -321,6 +321,12 @@ struct Module : Node
     ModuleConfig::Ptr cfg; int cfgKey = 0;                        // message thread
     bool syncConfig (double sampleRate) { const int k = config(); if (k == cfgKey) return false; cfg = k != 0 ? makeConfig (sampleRate) : nullptr; cfgKey = k; return true; }
     void dropConfig() { cfg = nullptr; cfgKey = 0; }
+
+    // Live (low latency) mode. The rack sets lowLatency before it builds the graph; the settings of the user stay as they are
+    std::atomic<bool> lowLatency { false };
+    virtual bool swappedInLive() const { return false; }          // its current setting costs more than 2 ms, so Live plays something faster instead
+    virtual bool bypassedInLive() const { return false; }         // it has no faster form: Live passes the sound by it
+    bool liveNow() const { return lowLatency.load (std::memory_order_relaxed) && swappedInLive(); }      // for the LIVE mark on the card
 
     // The audio thread's bypass fade.  rested: a module with a settings object has not run for a while; warm: the clean sound carries on until its line is filled
     float wetFade = 1.0f; Declick declick; bool rested = false; int warm = 0; float ceilDc[2] {};

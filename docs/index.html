@@ -24,7 +24,7 @@ h1 { font-size: clamp(38px, 5.5vw, 72px); line-height: 1.02; letter-spacing: -.0
 
 .proof { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 30px; }
 .proof .facts { margin: 0; }
-.proof .vst { flex: none; }
+
 
 .stagebox { margin-top: 26px; }
 .stagebox input { position: absolute; opacity: 0; pointer-events: none; }
@@ -137,7 +137,7 @@ footer p + p { margin-top: 8px; }
 </defs></svg>
 
 <nav class="nav glass" aria-label="Main">
-  <a class="name" href="#top">Raf <span class="badge leaf">v<span data-version>2.5.0</span></span></a>
+  <a class="name" href="#top">Raf <span class="badge leaf">v<span data-version>2.6.0</span></span></a>
   <a href="#modulation">Modulation</a>
   <a class="extra" href="#features">FL Features</a>
   <a href="#modules">Modules</a>
@@ -166,7 +166,7 @@ footer p + p { margin-top: 8px; }
     <ul class="facts" aria-label="In short">
       <li class="badge sun">Free forever</li><li class="badge leaf">0 ms on 26 of 34 modules</li><li class="badge">AGPLv3</li><li class="badge">Windows 64-bit VST3</li><li class="badge">0 Audio-Thread Allocs</li><li class="badge">pluginval Lv.10</li>
     </ul>
-    <img class="vst" src="assets/vst-compatible.png" width="504" height="332" alt="VST Compatible">
+
     </div>
 
     <div class="stagebox marks">
@@ -227,6 +227,7 @@ footer p + p { margin-top: 8px; }
         <tr><th scope="row"><span class="big">43 / 150 ms</span></th><td class="value"><span class="badge sun">2 MODULES</span></td><td>Spectral FX, and Pitch Shifter in its polyphonic modes. Its Classic mode is at 0 ms.</td></tr>
       </table>
       </div>
+      <p class="after"><strong>Playing live?</strong> Press <strong>Live</strong> in the top bar. Everything slow switches to a version without that delay, or steps aside: a rack that needed 248 ms plays with 0.1 ms. Your settings stay as they are, and FL renders with the full-quality engines.</p>
       <p class="after">Linear Phase in Pro EQ and Multiband is a choice, and adds 53 ms at the default setting. Raf reports all latency to FL Studio, which keeps the song in time.</p>
     </div>
   </section>
@@ -296,9 +297,9 @@ footer p + p { margin-top: 8px; }
       <div class="gallery">
         <article class="card">
           <figure class="win glass">
-            <figcaption class="bar"><span class="led"></span>PRO_EQ_SOLO.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
-            <a class="shot" href="assets/raf-proeq.png" data-title="PRO_EQ_SOLO.VIEW"><img src="assets/raf-proeq.png" width="1920" height="891" loading="lazy" alt="Pro EQ in its large editor: a dynamic band is soloed and its range is lit in the spectrum"></a>
-            <div class="text"><h3>Pro EQ</h3><p>Twelve bands with stereo, Mid, Side, left or right per band. A dynamic band moves its gain only when its own region gets loud. Press S to hear one band alone.</p></div>
+            <figcaption class="bar"><span class="led"></span>PRO_EQ.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
+            <a class="shot" href="assets/raf-proeq.png" data-title="PRO_EQ.VIEW"><img src="assets/raf-proeq.png" width="1920" height="891" loading="lazy" alt="Pro EQ in its large editor: a dynamic band ducks the bass at 62 Hz, the kick on the sidechain is the orange line"></a>
+            <div class="text"><h3>Pro EQ</h3><p>Twelve bands with stereo, Mid, Side, left or right per band. Drag the curve and a new band comes with it. A dynamic band can duck to a kick on the sidechain, drawn as its own line, and Auto Release lets go within 30 ms of a short hit.</p></div>
           </figure>
         </article>
         <article class="card">
@@ -319,7 +320,7 @@ footer p + p { margin-top: 8px; }
           <figure class="win glass">
             <figcaption class="bar"><span class="led sun"></span>DYNAMICS_OTT.VIEW<svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg></figcaption>
             <a class="shot" href="assets/raf-dynamics.png" data-title="DYNAMICS_OTT.VIEW"><img src="assets/raf-dynamics.png" width="1920" height="891" loading="lazy" alt="FET and Opto compressors, Multiband OTT and Limiter side by side with moving level graphs"></a>
-            <div class="text"><h3>Dynamics and OTT</h3><p>A compressor with Clean, FET and Opto modes, a limiter, a gate, a transient shaper and a multiband OTT whose upward compression does not spike on the first note after silence.</p></div>
+            <div class="text"><h3>Dynamics and OTT</h3><p>A compressor with Clean, FET and Opto modes, a limiter, a gate, a transient shaper and a multiband OTT that takes a hard-driven signal at full Upward without gain clicks, and does not spike on the first note after silence.</p></div>
           </figure>
         </article>
         <article class="card full">
@@ -378,7 +379,7 @@ footer p + p { margin-top: 8px; }
           </ol>
         </div>
         <div class="box glass">
-          <h3>Raf 2.5.0</h3>
+          <h3>Raf 2.6.0</h3>
           <p>Windows 10 or 11, 64-bit. The release page has the installer, a zip without an installer and the checksums.</p>
           <a class="button main" data-link="download" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download</a>
           <p>The <a href="manual.html">manual</a> covers the first steps.</p>
@@ -406,7 +407,7 @@ footer p + p { margin-top: 8px; }
   <div class="dither" aria-hidden="true"></div>
   <div class="ground">
     <div class="wrap">
-      <p>Raf 2.5.0 · GNU AGPLv3 · <a href="manual.html">Manual</a> · <a data-link="repo" href="#install">Source</a></p>
+      <p>Raf 2.6.0 · GNU AGPLv3 · <a href="manual.html">Manual</a> · <a data-link="repo" href="#install">Source</a></p>
       <p>VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio is a trademark of Image-Line. Raf is not affiliated with either.</p>
     </div>
   </div>

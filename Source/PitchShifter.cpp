@@ -81,7 +81,8 @@ struct PitchShifter : Fx
     void prepare (double s, int block) override { classic->prepare (s, block); eng = nullptr; used = false; entry = 1; Fx::prepare (s, block); }
     void clear() override { classic->reset(); if (eng != nullptr) eng->clear(); }
 
-    int  config() const override { return params[mode]->def.toValue (params[mode]->base.load (std::memory_order_relaxed)) > 0.5f ? 1 : 0; }
+    bool swappedInLive() const override { return params[mode]->def.toValue (params[mode]->base.load (std::memory_order_relaxed)) > 0.5f; }
+    int  config() const override { return swappedInLive() && ! lowLatency ? 1 : 0; }      // Live plays the Classic engine
     ModuleConfig::Ptr makeConfig (double rate) override { return new PolyEngine (rate); }
     void adopt (ModuleConfig* c) override { auto* e = static_cast<PolyEngine*> (c); if (e == eng) return; entry = used ? 0.0f : 1.0f; eng = e; clear(); }
     int  latency() const override { return cfg != nullptr ? static_cast<PolyEngine*> (cfg.get())->lat : 0; }

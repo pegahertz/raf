@@ -10,7 +10,7 @@
 
 Raf en çok yedi efekt lane'ini seri ya da paralel çalıştırır, sesi 3-4 frekans bandına ya da Mid ve Side'a ayırır. 34 dahili modülü vardır, kendi VST3 efektlerini de yanlarına yükler. Sekiz macro ve 24'e kadar modülatör neredeyse her knob'u hareket ettirebilir. 34 modülün 26'sı hiç gecikme eklemez.
 
-Sürüm 2.5.0 · [Web sitesi](https://pegahertz.github.io/raf/) · [İndir](https://github.com/pegahertz/raf/releases/latest) · [Kullanım kılavuzu (İngilizce)](https://pegahertz.github.io/raf/manual.html) · [English](README.md)
+Sürüm 2.6.0 · [Web sitesi](https://pegahertz.github.io/raf/) · [İndir](https://github.com/pegahertz/raf/releases/latest) · [Kullanım kılavuzu (İngilizce)](https://pegahertz.github.io/raf/manual.html) · [English](README.md)
 
 ## FL Studio'da ne yapar
 
@@ -21,6 +21,8 @@ Sürüm 2.5.0 · [Web sitesi](https://pegahertz.github.io/raf/) · [İndir](http
 - **Klavye.** Odak Raf'tayken Space FL'i başlatır ve durdurur. Ctrl+Z ve Ctrl+Y Raf'ta geri alır ve yineler.
 - **Modülasyon.** Şekli çizilebilen LFO, Envelope, Follower, Step Seq, Pitch Tracker ve MIDI. Hedefler: modüllerin ve yüklenen VST3 efektlerin knob'ları, lane'lerin Gain, Pan ve Mix'i, Multiband bölme noktaları, Dry/Wet, Output ve modülatörlerin kendileri.
 - **Düşük gecikme.** 48 kHz'de ölçüldü: 26 modül 0 sample ekler; Drive, Filter ve Ladder Filter 6, Time Shaper ve Time / Tape 40, Limiter 63 sample. Yalnızca Spectral FX (43 ms) ve Pitch Shifter'ın Poly modları (150 ms) yavaştır; Classic modu gecikmesizdir. Pro EQ ve Multiband'deki Linear Phase isteğe bağlıdır.
+- **Live modu.** Çalarken ve kayıt alırken tek düğme: Pitch Shifter Classic'e, doğrusal faz minimum faza geçer, Spectral FX ve Protect devreden çıkar. 248 ms gecikmeli bir rack 0,1 ms ile çalar. Hiçbir ayar değişmez, FL render alırken tam kaliteli motorlar çalışır.
+- **Fareyle rahat Pro EQ.** Eğriyi tutup çekince yeni bant çıkar, çift tıklamadan önce ne ekleneceği görünür, Range düğümün yanından sürüklenir. Dinamik bantlar sidechain'e göre kısar (Full ya da Band); sidechain spektrumda ayrı bir çizgidir. Auto Release kısa bir vuruştan sonra 30 ms içinde toparlar, uzun bölümlerden sonra daha yavaş bırakır.
 - **Dinleme.** Her modülde ve çıkışta gecikmesi hizalı Delta, tek basışlık ses şiddeti eşitleme (Match), korelasyon göstergeli osiloskop, iki macro için X/Y pad.
 - **Fuse.** Zincirin en sonunda her zaman açık duran koruma: NaN/Inf örnekleri susturur, çıkışı +18 dBFS'in altında tutar. +15 dBFS'in altında tek bir biti bile değiştirmez.
 
@@ -67,7 +69,7 @@ Patch ya da indirdiğin bir paketi eklemek için patch adına (**Patch Browser**
 | Bitcrush | Sample-hold ve kuantalama | Yok | Aliasing efektin kendisidir |
 | Erosion | 1 ms'den kısa bir gecikmenin sinüs, gürültü ya da stereo gürültüyle ses hızında modülasyonu | Yok | Kübik okuma 6 kHz'in üstünü biraz yumuşatır |
 | Compressor | Clean: ileri beslemeli VCA. FET: 1176 tarzı geri beslemeli dedektör, en hızlı attack 20 µs. Opto: LA-2A tarzı RMS dedektör, iki kademeli release. SC HPF 24 dB/oct | Yok (1x) | Devreyi değil davranışı modeller. Look-ahead yok |
-| Multiband OTT | 3 bant LR4, yukarı ve aşağı sıkıştırma | Yok (1x) | Oranlar sabit |
+| Multiband OTT | 3 bant LR4, yukarı ve aşağı sıkıştırma. Bant kazançları kayarak değişir (0.3 / 0.7 ms), yükseltilen kısmın yumuşak bir tavanı vardır; kazancın kendisi tıkırdamaz | Yok (1x) | Oranlar sabit |
 | Limiter | 63 sample look-ahead, kayan minimum ve ortalama | Yok | Sample tepesini sınırlar; true peak için Protect > TP Limit |
 | Gate | Histerezisli ve hold'lu tepe kapısı | Yok | Look-ahead yok |
 | Transient Shaper | Hızlı ve yavaş zarfın farkı | Yok | Look-ahead yok |
@@ -118,6 +120,5 @@ Raf ücretsizdir ve öyle kalacak: ücretli sürüm, deneme süresi ya da kilitl
 
 Raf, [GNU Affero General Public License v3.0](LICENSE) ile lisanslıdır. JUCE'yi de AGPLv3 ile kullanır. Diğer bileşenler [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) dosyasındadır.
 
-<img src="docs/assets/vst-compatible.png" width="96" alt="VST Compatible">
 
 VST, Steinberg Media Technologies GmbH'nin tescilli markasıdır. FL Studio, Image-Line'ın markasıdır. Raf'ın ikisiyle de bağı yoktur, onaylarını taşımaz. "1176" ve "LA-2A" adları yalnızca bir modun hangi tür kompresörü örnek aldığını anlatmak için geçer.

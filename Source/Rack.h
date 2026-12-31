@@ -40,6 +40,9 @@ public:
     void process (float* l, float* r, int n, const float* sideL, const float* sideR, const juce::MidiBuffer&, const juce::AudioPlayHead::PositionInfo*, int hostOffset = 0);      // hostOffset: place of this part within the host block (for MIDI and ppq)
     int  getLatency() const { return latency; }        // reported to FL: path + master protection
     void setNonRealtime (bool);
+    // Live: engines that add more than 2 ms are replaced by ones without latency while playing. Not part of a patch, no undo step.
+    // A render always uses the full engines: it leaves Live before its first sample
+    void setLive (bool); bool isLive() const { return live; } bool playsLive() const { return liveBuilt; }
     std::function<void (int)> onLatencyChanged;
     std::function<void()> onEdited;
 
@@ -143,7 +146,7 @@ private:
     struct GraphConn { Connection::Ptr c; int src, param; bool pitch = false; float scale = 1, offset = 0; };      // pitch: target is a frequency, source is a note (PitchLink)
     struct HostBind { Node::Ptr keep; int slot, param; Param *a, *b, *mode; HostedModule* hosted; };      // b: the other one of the pair, mode: the Sync switch that says which one is valid
     struct GraphNode { Node::Ptr node; std::vector<GraphConn> conns; };
-    struct GraphModule : GraphNode { Module* m = nullptr; HostedModule* hosted = nullptr; DelayNode::Ptr dly; ModuleConfig::Ptr cfg; int sideAt = 0; };      // sideAt: latency of its input relative to the sidechain
+    struct GraphModule : GraphNode { Module* m = nullptr; HostedModule* hosted = nullptr; DelayNode::Ptr dly; ModuleConfig::Ptr cfg; int sideAt = 0; bool skip = false; bool off() const { return m->bypass || skip; } };      // sideAt: latency of its input relative to the sidechain; skip: Live passes the sound by it
     struct GraphLane : GraphNode { Lane* lane = nullptr; std::vector<GraphModule> modules; DelayNode::Ptr dry, align; bool link = false, mono = false; };       // mono: a Mid or Side lane, both channels carry a single signal
     struct GraphMod : GraphNode { Modulator* m = nullptr; bool used = false; };
     struct Graph : juce::ReferenceCountedObject
@@ -192,5 +195,5 @@ private:
     float dcCoef = 0.0007f, clickDecay = 0.99f; std::vector<float> laneL, laneR, dryL, dryR, modL, modR, inL, inR, sumL, sumR, mDryL, mDryR, sideL, sideR, refL, refR; dsp::Shield refShield; dsp::OnePole refDc[8][2]; float deltaFade = 0;
     juce::MidiBuffer segMidi; ModContext mc; double freePpq = 0; bool noteHeld[128] {};
 
-    std::vector<juce::ValueTree> undoStack, redoStack; juce::ValueTree lastState; bool restoring = false; std::atomic<bool> nonRealtime { false }; std::function<void()> pending; juce::uint32 switchStart = 0;
+    std::vector<juce::ValueTree> undoStack, redoStack; juce::ValueTree lastState; bool restoring = false; std::atomic<bool> nonRealtime { false }, live { false }, liveBuilt { false }; bool wantsLive() const { return live && ! nonRealtime; } void leaveLive(); std::function<void()> pending; juce::uint32 switchStart = 0;
 };

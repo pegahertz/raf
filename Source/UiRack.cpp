@@ -65,10 +65,11 @@ void ModuleCard::tick()
 {
     if (module->bypass != lastBypass) { lastBypass = module->bypass; repaint(); } power.setToggleState (! module->bypass, dontSendNotification);
     if (module->delta != lastDelta) { lastDelta = module->delta; delta.setToggleState (lastDelta, dontSendNotification); resized(); repaint(); }
+    if (module->liveNow() != lastLive) { lastLive = module->liveNow(); repaint(); } const bool idle = module->bypass || (lastLive && module->bypassedInLive());
     if (visibleHash() != hash) { rebuildParams(); layoutParent(); }
     if (hosted != nullptr && hosted->inst) { const int lt = hosted->lastTouched; if (hosted->learning && lt >= 0) pin (lt); const bool on = hosted->learning; learn.setButtonText (on ? "Move..." : lt >= 0 && ! hosted->params[lt]->exposed ? "+ " + hosted->params[lt]->def.name : "Learn"); learn.setColour (TextButton::textColourOffId, on ? col::macro : col::text); }
-    if (view && ! module->collapsed && ui.expanded < 0) { view->setAlpha (module->bypass ? 0.45f : 1.0f); view->refresh(); }
-    for (auto* c : controls) c->setAlpha (module->bypass ? 0.45f : 1.0f);
+    if (view && ! module->collapsed && ui.expanded < 0) { view->setAlpha (idle ? 0.45f : 1.0f); view->refresh(); }
+    for (auto* c : controls) c->setAlpha (idle ? 0.45f : 1.0f);
 }
 
 void ModuleCard::paint (Graphics& g)
@@ -78,11 +79,11 @@ void ModuleCard::paint (Graphics& g)
     if (! folded() && hosted == nullptr && g.getClipBounds().getY() >= headerH) return;      // only the body is being refreshed
     if (folded())
     {
-        g.setColour (c.withAlpha (tint)); g.fillRoundedRectangle (r, 5); g.setColour (module->bypass ? col::dim : col::text); g.setFont (uiFont (13, true)); Graphics::ScopedSaveState ss (g); g.addTransform (AffineTransform::rotation (-MathConstants<float>::halfPi).translated (0, r.getBottom())); g.drawFittedText (module->name, 10, 0, getHeight() - (lastDelta ? 64 : 42), getWidth(), Justification::centredLeft, 1, 0.7f); return;
+        g.setColour (c.withAlpha (tint)); g.fillRoundedRectangle (r, 5); g.setColour (module->bypass ? col::dim : col::text); g.setFont (uiFont (13, true)); if (lastLive) { paintLiveTag (g, { 0, lastDelta ? 50.0f : 28.0f, r.getWidth(), (float) liveTagH }); g.setColour (module->bypass ? col::dim : col::text); g.setFont (uiFont (13, true)); } Graphics::ScopedSaveState ss (g); g.addTransform (AffineTransform::rotation (-MathConstants<float>::halfPi).translated (0, r.getBottom())); g.drawFittedText (module->name, 10, 0, getHeight() - (lastDelta ? 64 : 42) - (lastLive ? 18 : 0), getWidth(), Justification::centredLeft, 1, 0.7f); return;
     }
     g.setColour (c.withAlpha (tint)); g.fillRoundedRectangle (r.withHeight (headerH), 5);
     { Path p; const float x = 11, y = headerH * 0.5f; if (module->collapsed) { p.startNewSubPath (x - 1.5f, y - 3.5f); p.lineTo (x + 2, y); p.lineTo (x - 1.5f, y + 3.5f); } else { p.startNewSubPath (x - 3.5f, y - 1.5f); p.lineTo (x, y + 2); p.lineTo (x + 3.5f, y - 1.5f); } g.setColour (headerOver ? col::text : c); g.strokePath (p, PathStrokeType (1.6f, PathStrokeType::curved, PathStrokeType::rounded)); }
-    g.setColour (module->bypass ? col::dim : col::text); g.setFont (uiFont (13, true)); g.drawFittedText (module->name, 20, 0, (delta.isVisible() ? delta : power).getX() - 22, headerH, Justification::centredLeft, 1, 0.75f);
+    g.setColour (module->bypass ? col::dim : col::text); g.setFont (uiFont (13, true)); const int nameEnd = (delta.isVisible() ? delta : power).getX() - (lastLive ? liveTagW + 4 : 0); g.drawFittedText (module->name, 20, 0, nameEnd - 22, headerH, Justification::centredLeft, 1, 0.75f); if (lastLive) paintLiveTag (g, { (float) nameEnd + 1, 0, (float) liveTagW, (float) headerH });
     if (hosted != nullptr && ! hosted->inst && ! module->collapsed) { g.setColour (col::warn); g.setFont (uiFont (11.5f)); g.drawFittedText (hosted->error + ". Settings are kept.", 8, headerH, getWidth() - 16, 30, Justification::centredLeft, 2); }
 }
 void ModuleCard::resized()
@@ -121,6 +122,7 @@ PopupMenu ModuleCard::menu()
     if (module->canHearSide() && ! ui.rack.sideAligned()) m.addItem ("Align sidechain timing (made before v2.2)", [self] { if (self) { self->ui.rack.setSideAligned (true); self->ui.rack.commit(); } });      // opened switched off so that an old project stays the same; disappears once switched on
     if (auto* s = module->type == "multi" ? module->find ("smooth") : nullptr; s != nullptr && s->base < 0.5f) m.addItem ("Smooth crossover sweeps (made before v2.4)", [self, s = Param::Ptr (s)] { if (self) { s->setBase (1); self->ui.rack.commit(); } });
     if (auto* s = module->type == "multi" ? module->find ("linenv") : nullptr; s != nullptr && s->base < 0.5f) m.addItem ("Clean upward onset (made before v2.5)", [self, s = Param::Ptr (s)] { if (self) { s->setBase (1); self->ui.rack.commit(); } });
+    if (auto* s = module->type == "multi" ? module->find ("safe") : nullptr; s != nullptr && s->base < 0.5f) m.addItem ("Smooth gain, no crackle (made before v2.6)", [self, s = Param::Ptr (s)] { if (self) { s->setBase (1); self->ui.rack.commit(); } });
     if (hosted == nullptr) m.addItem ("Reset all settings", [self] { if (! self) return; for (auto* p : self->module->params) p->setBase (p->defaultNorm()); self->ui.rack.commit(); });
     m.addSeparator(); m.addItem ("Remove", [self] { if (! self) return; auto& r = self->ui.rack; const int id = self->module->id; r.removeModule (id); r.commit(); }); return m;
 }

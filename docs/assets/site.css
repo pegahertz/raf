@@ -36,7 +36,7 @@ p { margin: 0; }
 code, kbd { font: 500 .88em var(--mono); overflow-wrap: anywhere; }
 kbd { padding: 1px 6px; border: 1px solid rgba(30, 50, 32, .34); border-bottom-width: 2px; background: rgba(255, 255, 255, .78); white-space: nowrap; }
 pre { margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, .72); overflow-x: auto; font: 500 14px/1.6 var(--mono); }
-img.vst { width: 96px; }   /* the logo has to stay at least 15 mm wide */
+
 .wrap { max-width: 1288px; margin: 0 auto; padding: 0 24px; }
 .icon { width: 1em; height: 1em; flex: none; fill: currentColor; shape-rendering: crispEdges; }
 

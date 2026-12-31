@@ -10,7 +10,7 @@
 
 Raf runs up to seven effect lanes in series, in parallel, split into 3-4 frequency bands or split into Mid and Side. It has 34 built-in modules, loads your own VST3 effects next to them, and lets eight macros and up to 24 modulators move almost every knob. 26 of the 34 modules add no latency.
 
-Version 2.5.0 · [Website](https://pegahertz.github.io/raf/) · [Download](https://github.com/pegahertz/raf/releases/latest) · [User manual](https://pegahertz.github.io/raf/manual.html) · [Türkçe](README.tr.md)
+Version 2.6.0 · [Website](https://pegahertz.github.io/raf/) · [Download](https://github.com/pegahertz/raf/releases/latest) · [User manual](https://pegahertz.github.io/raf/manual.html) · [Türkçe](README.tr.md)
 
 ## What it does in FL Studio
 
@@ -21,6 +21,8 @@ Version 2.5.0 · [Website](https://pegahertz.github.io/raf/) · [Download](https
 - **Keyboard.** Space starts and stops FL while Raf has the focus. Ctrl+Z and Ctrl+Y undo and redo in Raf.
 - **Modulation.** LFO with a drawable shape, Envelope, Follower, Step Seq, Pitch Tracker and MIDI. Targets are the knobs of the modules and of hosted VST3 effects, lane Gain, Pan and Mix, the Multiband split points, Dry/Wet, Output and the modulators themselves.
 - **Low latency.** Measured at 48 kHz: 26 modules add 0 samples, Drive, Filter and Ladder Filter 6 samples, Time Shaper and Time / Tape 40, Limiter 63. Only Spectral FX (43 ms) and the Poly modes of Pitch Shifter (150 ms) are slow; its Classic mode adds nothing. Linear Phase in Pro EQ and Multiband is optional.
+- **Live mode.** One button for playing and recording: Pitch Shifter plays in Classic, linear phase becomes minimum phase, Spectral FX and Protect step aside. A rack with 248 ms of latency plays with 0.1 ms. No setting changes, and FL renders with the full engines.
+- **Pro EQ made for the mouse.** Pull a new band out of the curve, see what a double-click would add before you click, drag Range beside the node. Dynamic bands duck to the sidechain (Full or Band), drawn in the spectrum as its own line. Auto Release is back within 30 ms of a short hit and slower after long passages.
 - **Monitoring.** Latency-aligned Delta on every module and on the output, one-shot loudness Match, oscilloscope with correlation meter, X/Y pad for two macros.
 - **Fuse.** A guard at the very end of the chain that is always on: it silences NaN/Inf samples and keeps the output below +18 dBFS. Below +15 dBFS it does not change a single bit.
 
@@ -67,7 +69,7 @@ To add a patch or a downloaded pack, click the patch name (**Patch Browser**), t
 | Bitcrush | Sample and hold, quantisation | None | Aliasing is the effect |
 | Erosion | Audio-rate modulation of a delay shorter than 1 ms, by a sine, noise or stereo noise | None | The cubic read softens slightly above 6 kHz |
 | Compressor | Clean: feed-forward VCA. FET: 1176-style feedback detector, 20 µs fastest attack. Opto: LA-2A-style RMS detector with two-stage release. SC HPF 24 dB/oct | None (1x) | Models of the behaviour, not of the circuits. No look-ahead |
-| Multiband OTT | 3 bands LR4, upward and downward compression | None (1x) | Fixed ratios |
+| Multiband OTT | 3 bands LR4, upward and downward compression. Band gains glide (0.3 / 0.7 ms) and the lifted part has a soft ceiling, so the gain itself does not click | None (1x) | Fixed ratios |
 | Limiter | 63 samples look-ahead, sliding minimum and average | None | Limits sample peaks; for true peak use Protect > TP Limit |
 | Gate | Peak gate with hysteresis and hold | None | No look-ahead |
 | Transient Shaper | Difference of a fast and a slow envelope | None | No look-ahead |
@@ -124,6 +126,5 @@ Raf is free and stays free: no paid version, no trial, no locked module. Donors 
 
 Raf is licensed under the [GNU Affero General Public License v3.0](LICENSE). It uses JUCE under the AGPLv3 as well. The other components are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-<img src="docs/assets/vst-compatible.png" width="96" alt="VST Compatible">
 
 VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio is a trademark of Image-Line. Raf is not affiliated with or endorsed by either of them. "1176" and "LA-2A" are named only to describe the kind of compressor a mode is modelled on.

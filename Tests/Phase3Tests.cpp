@@ -134,7 +134,7 @@ void proSide()
     auto level = [] (const Sig& s, int from) { return dB (rms (s, from, from + 4800) * std::sqrt (2.0f) / 0.25f); }; int onset[3] {}, lat[3] {};
     for (int mode : { 0, 1, 2 })
     {
-        One e ("proeq"); e.set ("phase", (float) mode); e.band (1, eq::bell, 1000, 0, 1); e.set ("b1_dyn", 1); e.set ("b1_thr", -30); e.set ("b1_range", -12); e.set ("b1_att", 1); e.set ("b1_rel", 40); e.set ("b1_ext", 1); e.sync(); const int L = lat[mode] = e.lat(); const auto o = runSide (*e.p, in, kick, 480);
+        One e ("proeq"); e.set ("phase", (float) mode); e.band (1, eq::bell, 1000, 0, 1); e.set ("b1_dyn", 1); e.set ("b1_thr", -30); e.set ("b1_range", -12); e.set ("b1_att", 1); e.set ("b1_rel", 40); e.set ("b1_ra", 0); e.set ("b1_ext", 1); e.sync(); const int L = lat[mode] = e.lat(); const auto o = runSide (*e.p, in, kick, 480);
         const float before = level (o, T - 9600 + L), during = level (o, T + 12000 + L), after = level (o, T + 24000 + 14400 + L); for (int i = T - 4800; i < n - 60; ++i) { float a = 0; for (int k = 0; k < 48; ++k) a = jmax (a, std::abs (o.l[(size_t) (i + k)])); if (a < 0.125f) { onset[mode] = i - T; break; } }
         std::cout << "sidechain mod " << mode << ": PDC " << L << ", once " << String (before, 2) << " dB, vurusta " << String (during, 2) << " dB, sonra " << String (after, 2) << " dB, -6 dB'ye inis " << onset[mode] << " sample" << std::endl;
         check (std::abs (before) < 0.05f && std::abs (during + 12) < 0.4f && std::abs (after) < 0.1f, "sidechain tetikliyor, mod " + String (mode)); check (mode == 2 || L == 0, "Zero/Natural gecikmesiz");
