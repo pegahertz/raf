@@ -6,7 +6,7 @@
 ; package.ps1 calls it with the freshly built plugin.
 
 #define AppName "Raf"
-#define AppVersion "2.7.0"
+#define AppVersion "2.7.1"
 #ifndef Bundle
   #define Bundle "..\Raf.vst3"
 #endif

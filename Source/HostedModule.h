@@ -20,6 +20,12 @@ public:
     void beginLoad (const juce::String& path);
     void endLoad();
 
+    // Only VST3s in the standard folders of this computer are ever handed to the loader (TrustedPath.cpp)
+    bool isTrustedVst3Path (const juce::String& path) const;
+    juce::String locate (const juce::String& path, juce::String& error);      // the file to load for a path of unknown origin; empty if there is none
+    juce::StringArray vst3Folders() const;
+    juce::StringArray testFolders; juce::String testKeeper; int opened = 0;      // for the tests: other folders, the one that counts as the administrator's, and how often a file reached the loader
+
     juce::AudioPluginFormatManager formats;
     static juce::File dataFolder();
 
@@ -73,6 +79,7 @@ struct HostedModule : Module,
     juce::Component* getEmbedded() const { return embedded.get(); }
 
     void setNonRealtime (bool b) { if (inst) inst->setNonRealtime (b); }
+    bool skipped = false, wasSkipped = false;           // audio thread: the plugin was busy and did not play this part; the rack fills in the clean sound with the plugin's latency
 
     juce::PluginDescription desc;
     juce::String error;                                 // not empty: the plugin could not be loaded, its settings are kept

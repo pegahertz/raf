@@ -38,7 +38,10 @@ public:
     // --- audio ---
     void prepare (double sampleRate);
     void process (float* l, float* r, int n, const float* sideL, const float* sideR, const juce::MidiBuffer&, const juce::AudioPlayHead::PositionInfo*, int hostOffset = 0);      // hostOffset: place of this part within the host block (for MIDI and ppq)
+    // Switched off by the host: the clean sound with exactly the latency of the rack, so nothing moves in time. The effects fade out within 8 ms, then they rest; the arguments after n are for that fade only
+    void processBypassed (float* l, float* r, int n, const float* sideL, const float* sideR, const juce::MidiBuffer&, const juce::AudioPlayHead::PositionInfo*, int hostOffset = 0);
     int  getLatency() const { return latency; }        // reported to FL: path + master protection
+    double tailSeconds() const { return tailSec.load (std::memory_order_relaxed); }      // how long the rack may sound after its input has ended
     void setNonRealtime (bool);
     // Live: engines that add more than 2 ms are replaced by ones without latency while playing. Not part of a patch, no undo step.
     // A render always uses the full engines: it leaves Live before its first sample
@@ -152,7 +155,7 @@ private:
     struct Graph : juce::ReferenceCountedObject
     {
         using Ptr = juce::ReferenceCountedObjectPtr<Graph>;
-        GraphLane lanes[kNumLanes]; std::vector<GraphMod> mods; std::vector<int> order; std::vector<HostBind> binds; GraphNode master, macros, split; DelayNode::Ptr masterDry, pad, msDry; SideRing::Ptr side; LinCrossover::Ptr lin; OutputGuard::Ptr guard; int latency = 0, bands = 0; juce::uint64 layout = 0;      // latency: the path before the protection; layout: number of bands, parallel links, phase modes and protection
+        GraphLane lanes[kNumLanes]; std::vector<GraphMod> mods; std::vector<int> order; std::vector<HostBind> binds; GraphNode master, macros, split; DelayNode::Ptr masterDry, pad, msDry; SideRing::Ptr side, past; LinCrossover::Ptr lin; OutputGuard::Ptr guard; int latency = 0, bands = 0; int fullLatency() const { return latency + (guard != nullptr ? guard->latency : 0); } juce::uint64 layout = 0;      // latency: the path before the protection; layout: number of bands, parallel links, phase modes and protection
     };
 
     void timerCallback() override;
@@ -181,10 +184,13 @@ private:
     void processSegment (Graph&, float* l, float* r, int n, const float* sl, const float* sr, const juce::MidiBuffer&, const juce::AudioPlayHead::PositionInfo*, int hostOffset);
     void processMidSide (Graph&, float* l, float* r, int n, bool anySolo, const ChunkInfo&);
     void processLane (Graph&, GraphLane&, float* l, float* r, int n, bool passWhenOff, bool active, ChunkInfo);
-    void processModule (Graph&, GraphModule&, float* l, float* r, int n, ChunkInfo);
+    void processModule (Graph&, GraphModule&, float* l, float* r, int n, ChunkInfo); void keepTime (GraphModule&, float* a, float* b, int n, bool aligned);
 
     juce::ReferenceCountedArray<Lane> lanes; juce::ReferenceCountedArray<Modulator> mods; juce::ReferenceCountedArray<Connection> conns;
     int nextId = kFirstDynamicId, latency = 0, bands = 0; double sampleRate = 44100;
+
+    // Host bypass. pastInput: what came in lately, long enough for the latency. bypassed: 1 while the host has Raf switched off; on the way back it falls to 0 once the lines of the path have filled up again
+    SideRing::Ptr pastInput; float bypassed = 0; int bypassHold = 0; bool leaving = false; std::atomic<double> tailSec { 0.0 }; void crossToClean (float* l, float* r, int n);
 
     juce::SpinLock graphLock; Graph::Ptr current, audioGraph; Graph* toldGraph = nullptr; bool toldOffline = false; std::vector<Graph::Ptr> retired; std::map<int, DelayNode::Ptr> delays;
 

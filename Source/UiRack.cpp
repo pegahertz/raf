@@ -218,7 +218,7 @@ void LaneView::addHosted (const String& path, int position)
 }
 void LaneView::loadPath (const String& path, int position)
 {
-    String err; auto found = HostedModule::describe (path, err); if (found.empty()) { ui.error ("Could not open plugin", File (path).getFileNameWithoutExtension() + ": " + err); return; }
+    String err; auto found = HostedModule::describe (path, err); if (found.empty()) { if (err.startsWith ("Blocked")) err << ". Raf loads plugins from the standard VST3 folder only: move it to " << ui.rack.pluginHost->vst3Folders().joinIntoString (" or ") << " and choose Rescan."; ui.error ("Could not open plugin", File (path).getFileNameWithoutExtension() + ": " + err); return; }
     Component::SafePointer<LaneView> self (this);
     auto go = [self, position] (const PluginDescription& d) { if (! self) return; String e; auto m = self->ui.rack.addHosted (self->lane.id - kLaneIdBase, position, d, e); if (m == nullptr) { self->ui.error ("Could not open plugin", d.name + ": " + e); return; } self->ui.rack.commit(); if (auto* h = dynamic_cast<HostedModule*> (m.get())) h->showWindow (self->ui.root); };
     if (found.size() == 1) { go (found[0]); return; }

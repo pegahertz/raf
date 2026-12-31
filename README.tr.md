@@ -10,7 +10,7 @@
 
 Raf en çok yedi efekt lane'ini seri ya da paralel çalıştırır, sesi 3-4 frekans bandına ya da Mid ve Side'a ayırır. 34 dahili modülü vardır, kendi VST3 efektlerini de yanlarına yükler. Sekiz macro ve 24'e kadar modülatör neredeyse her knob'u hareket ettirebilir. 34 modülün 26'sı hiç gecikme eklemez.
 
-Sürüm 2.7.0 · [Web sitesi](https://pegahertz.github.io/raf/) · [İndir](https://github.com/pegahertz/raf/releases/latest) · [Kullanım kılavuzu (İngilizce)](https://pegahertz.github.io/raf/manual.html) · [English](README.md)
+Sürüm 2.7.1 · [Web sitesi](https://pegahertz.github.io/raf/) · [İndir](https://github.com/pegahertz/raf/releases/latest) · [Kullanım kılavuzu (İngilizce)](https://pegahertz.github.io/raf/manual.html) · [English](README.md)
 
 ## FL Studio'da ne yapar
 
@@ -90,7 +90,9 @@ Patch ya da indirdiğin bir paketi eklemek için patch adına (**Patch Browser**
 
 2.7'den önce kaydedilen projeler kendi sürümlerinin motorlarıyla açılır ve aynı sesi verir. Bir modülü 2.7 motoruna geçirmek için kartın başlığına sağ tıklayıp **New sound engine**'i seç.
 
-Gecikme FL Studio'ya bildirilir ve orada telafi edilir. Bildirilen değer bütün lane'lerin toplamıdır; yönlendirmeyi değiştirmek bu yüzden şarkıyı kaydırmaz. Birden çok paralel lane'de gecikme varsa değer gerekenden yüksek olur.
+**Yüklenen plugin'ler** yalnızca bilgisayarındaki standart VST3 klasörlerinden açılır: `C:\Program Files\Common Files\VST3` ve `%LOCALAPPDATA%\Programs\Common\VST3`. Başkasından gelen bir patch, başka bir klasörden ya da ağdan plugin başlatamaz. 2.7.0'a kadar başlatabiliyordu; başkalarının patch'lerini açmadan önce güncelle. Ayrıntılar ve sorun bildirme yolu: [SECURITY.md](SECURITY.md) (İngilizce).
+
+Gecikme FL Studio'ya bildirilir ve orada telafi edilir. Host, Raf'ı bypass ettiğinde temiz ses aynı gecikmeyle çıkar ve zamanında kalır. Bildirilen değer bütün lane'lerin toplamıdır; yönlendirmeyi değiştirmek bu yüzden şarkıyı kaydırmaz. Birden çok paralel lane'de gecikme varsa değer gerekenden yüksek olur.
 
 ## Kaynaktan derleme
 
@@ -112,7 +114,7 @@ Eklenti `build\Raf_artefacts\Release\VST3\Raf.vst3` içine yazılır.
 - `compat <eski Raf.vst3>` eski bir sürümün kaydettiği projeleri açar ve sesi örnek örnek karşılaştırır. 1.0.0'dan beri her sürümde fark 0.000000 olmalıdır.
 - `blowup` bütün modülleri aşırı kazançta NaN, Inf ve +100 dB girişle çalıştırır, ses iş parçacığındaki bellek ayırmalarını sayar.
 
-Kodu değiştirecekler için notlar [İngilizce README'de](README.md#changing-the-code).
+Kodu değiştirecekler için kurallar [CONTRIBUTING.md](CONTRIBUTING.md) dosyasında (İngilizce).
 
 ## Sonsuza kadar ücretsiz, destek olmak istersen
 

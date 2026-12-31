@@ -10,7 +10,7 @@
 
 Raf runs up to seven effect lanes in series, in parallel, split into 3-4 frequency bands or split into Mid and Side. It has 34 built-in modules, loads your own VST3 effects next to them, and lets eight macros and up to 24 modulators move almost every knob. 26 of the 34 modules add no latency.
 
-Version 2.7.0 · [Website](https://pegahertz.github.io/raf/) · [Download](https://github.com/pegahertz/raf/releases/latest) · [User manual](https://pegahertz.github.io/raf/manual.html) · [Türkçe](README.tr.md)
+Version 2.7.1 · [Website](https://pegahertz.github.io/raf/) · [Download](https://github.com/pegahertz/raf/releases/latest) · [User manual](https://pegahertz.github.io/raf/manual.html) · [Türkçe](README.tr.md)
 
 ## What it does in FL Studio
 
@@ -90,7 +90,9 @@ To add a patch or a downloaded pack, click the patch name (**Patch Browser**), t
 
 Projects saved before 2.7 open with the engines of their own version and sound the same. To give a module its 2.7 engine, right-click the card's title and choose **New sound engine**.
 
-Latency is reported to FL Studio and compensated there. The reported value is the sum of all lanes, so changing the routing never moves the song; with latency in several parallel lanes it is higher than strictly needed.
+**Hosted plugins** are loaded only from the standard VST3 folders of your computer, `C:\Program Files\Common Files\VST3` and `%LOCALAPPDATA%\Programs\Common\VST3`. A patch from someone else cannot start a plugin from another folder or from the network. Up to 2.7.0 it could, so update before you open patches from others. Details and how to report a problem: [SECURITY.md](SECURITY.md).
+
+Latency is reported to FL Studio and compensated there. When the host bypasses Raf, the clean sound keeps that latency and stays in time. The reported value is the sum of all lanes, so changing the routing never moves the song; with latency in several parallel lanes it is higher than strictly needed.
 
 ## Build from source
 
@@ -112,13 +114,7 @@ The plugin is written to `build\Raf_artefacts\Release\VST3\Raf.vst3`.
 - `compat <old Raf.vst3>` loads projects saved by an older release and compares the sound sample by sample. Every release since 1.0.0 has to give a difference of 0.000000.
 - `blowup` runs every module at extreme gain with NaN, Inf and +100 dB input, and counts allocations on the audio thread.
 
-### Changing the code
-
-- A new effect is a struct derived from `Fx` in its own `.cpp`, declared in `FxBase.h` and listed at the end of `Source/Effects.cpp`. Its card, saving and stress test come for free.
-- Do not add DSP code to `Effects.cpp` itself. With `/fp:fast` the compiler may then round the older effects in that file differently, and old projects change. Run `compat` after every DSP change.
-- Do not rename parameter ids in `PluginProcessor.cpp` and do not reorder choice lists: FL projects depend on both. If a list has to grow, translate old values in `upgradeModules` in `Source/Rack.cpp`.
-- If you change a factory patch, raise `kFactoryVersion` in `Source/PatchLibrary.cpp`.
-- Only FL's `TFruityLoopsMainForm` and `TPluginForm` windows turn Space into play and stop. The hand-over is in `HostKeys` (`Source/ValueBox.cpp`); test it in FL Studio itself if you change it.
+The rules for changing the code are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Free forever, and how to support it
 

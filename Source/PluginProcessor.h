@@ -11,13 +11,14 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;      // the host's own bypass: the clean sound, as late as the reported latency
     void setNonRealtime (bool b) noexcept override { AudioProcessor::setNonRealtime (b); rack.setNonRealtime (b); }
 
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return "Raf"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 10.0; }
+    double getTailLengthSeconds() const override { return rack.tailSeconds(); }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}
@@ -45,6 +46,6 @@ private:
     juce::CriticalSection pendingLock; juce::ValueTree pendingState;
     std::shared_ptr<bool> alive = std::make_shared<bool> (true);
 
-    void applyState (const juce::ValueTree&);
+    void applyState (const juce::ValueTree&); void through (juce::AudioBuffer<float>&, juce::MidiBuffer&, bool bypass);
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RafProcessor)
 };

@@ -91,7 +91,10 @@ bool RafProcessor::isBusesLayoutSupported (const BusesLayout& l) const
     return true;
 }
 
-void RafProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+void RafProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) { through (buffer, midi, false); }
+void RafProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) { through (buffer, midi, true); midi.clear(); }
+
+void RafProcessor::through (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi, bool bypass)
 {
     juce::ScopedNoDenormals nd; const int n = buffer.getNumSamples(); if (n == 0) return; pullHostParameters();
     auto main = getBusBuffer (buffer, true, 0); if (main.getNumChannels() == 0) return;
@@ -99,14 +102,16 @@ void RafProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
     if (getBusCount (true) > 1 && getBus (true, 1)->isEnabled()) { auto side = getBusBuffer (buffer, true, 1); if (side.getNumChannels() > 0) { sl = side.getReadPointer (0); sr = side.getReadPointer (juce::jmin (1, side.getNumChannels() - 1)); } }
     juce::Optional<juce::AudioPlayHead::PositionInfo> pos; if (auto* ph = getPlayHead()) pos = ph->getPosition(); const auto* pi = pos ? &*pos : nullptr;
 
-    if (main.getNumChannels() >= 2) rack.process (main.getWritePointer (0), main.getWritePointer (1), n, sl, sr, midi, pi);
+    auto play = [&] (float* l, float* r, int len, const float* a, const float* b, int offset) { if (bypass) rack.processBypassed (l, r, len, a, b, midi, pi, offset); else rack.process (l, r, len, a, b, midi, pi, offset); };
+    if (main.getNumChannels() >= 2) play (main.getWritePointer (0), main.getWritePointer (1), n, sl, sr, 0);
     else for (int o = 0; o < n && ! monoR.empty();)      // if the host sends a larger block than announced it is processed in parts
     {
-        const int k = juce::jmin ((int) monoR.size(), n - o); float* l = main.getWritePointer (0, o); std::copy (l, l + k, monoR.begin()); rack.process (l, monoR.data(), k, sl != nullptr ? sl + o : nullptr, sr != nullptr ? sr + o : nullptr, midi, pi, o);
+        const int k = juce::jmin ((int) monoR.size(), n - o); float* l = main.getWritePointer (0, o); std::copy (l, l + k, monoR.begin()); play (l, monoR.data(), k, sl != nullptr ? sl + o : nullptr, sr != nullptr ? sr + o : nullptr, o);
         for (int i = 0; i < k; ++i) l[i] = 0.5f * (l[i] + monoR[(size_t) i]); o += k;
     }
     midi.clear();
 }
+
 
 //==============================================================================
 void RafProcessor::getStateInformation (juce::MemoryBlock& mb)

@@ -185,10 +185,10 @@ HostedModule::~HostedModule()
     if (inst != nullptr) { inst->removeListener (this); for (auto* p : inst->getParameters()) p->removeListener (this); inst->releaseResources(); inst.reset(); }
 }
 
-std::vector<juce::PluginDescription> HostedModule::describe (const juce::String& path, juce::String& error)
+std::vector<juce::PluginDescription> HostedModule::describe (const juce::String& wanted, juce::String& error)
 {
-    juce::SharedResourcePointer<PluginHost> host; juce::OwnedArray<juce::PluginDescription> found;
-    host->beginLoad (path); host->formats.getFormat (0)->findAllTypesForFile (found, path); host->endLoad();
+    juce::SharedResourcePointer<PluginHost> host; juce::OwnedArray<juce::PluginDescription> found; const auto path = host->locate (wanted, error); if (path.isEmpty()) return {};
+    host->beginLoad (path); ++host->opened; host->formats.getFormat (0)->findAllTypesForFile (found, path); host->endLoad();
     std::vector<juce::PluginDescription> r; for (auto* d : found) r.push_back (*d);
     if (r.empty()) error = "No loadable VST3 found in this file.";
     return r;
@@ -202,16 +202,11 @@ juce::String HostedModule::load (const juce::PluginDescription& d, double sr, bo
     if (! ignoreBlock && host->isBlocked (d.fileOrIdentifier))
         return error = "Crashed while loading last time";
 
-    auto use = d;
-    if (! juce::File (d.fileOrIdentifier).exists())
-    {
-        // If the file was moved, find the plugin with the same name
-        const auto want = juce::File (d.fileOrIdentifier).getFileNameWithoutExtension();
-        for (auto& e : host->entries()) if (e.name.equalsIgnoreCase (want)) { use.fileOrIdentifier = e.path; break; }
-        if (! juce::File (use.fileOrIdentifier).exists()) return error = "Plugin not found";
-    }
+    // The path comes from a patch or a project, i.e. possibly from a stranger. If it is not in a standard folder, or the file was moved, the installed plugin of the same name is taken
+    auto use = d; use.fileOrIdentifier = host->locate (d.fileOrIdentifier, error); if (use.fileOrIdentifier.isEmpty()) return error;
+    if (! ignoreBlock && host->isBlocked (use.fileOrIdentifier)) return error = "Crashed while loading last time";
 
-    host->beginLoad (use.fileOrIdentifier);
+    host->beginLoad (use.fileOrIdentifier); ++host->opened;
     juce::String err; auto p = host->formats.createPluginInstance (use, sr, kMaxBlock, err);
     if (p == nullptr) { host->endLoad(); return error = err.isEmpty() ? "Could not open plugin" : err; }
 
@@ -253,8 +248,8 @@ void HostedModule::prepare (double sr, int maxBlock)
 
 void HostedModule::process (float* l, float* r, int n, const ChunkInfo& ci)
 {
-    if (inst == nullptr || inst->isSuspended()) return;
-    const juce::ScopedTryLock sl (inst->getCallbackLock()); if (! sl.isLocked()) return;
+    skipped = inst != nullptr; if (inst == nullptr || inst->isSuspended()) return;
+    const juce::ScopedTryLock sl (inst->getCallbackLock()); if (! sl.isLocked()) return; skipped = false;
 
     juce::AudioBuffer<float> b (scratch.getArrayOfWritePointers(), scratch.getNumChannels(), n); b.clear();
     if (mainIn == 1) { b.addFrom (0, 0, l, n, 0.5f); b.addFrom (0, 0, r, n, 0.5f); }

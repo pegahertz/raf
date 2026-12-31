@@ -122,6 +122,14 @@ void Rack::orderMods (Graph& g) const
     }
 }
 
+// Tells the host how long to keep rendering after the last note. Reverb decays for up to 30 s; a Delay, a frozen Spectral FX or a hosted plugin can go on for longer than any number, and 32 s is where we stop
+static double tailOf (const Module& m)
+{
+    if (m.isHosted()) return 32; for (auto* t : { "reverb", "delay", "grain", "spect", "reson", "comb" }) if (m.type == t) return 32;
+    for (auto* t : { "revers", "stutter", "tape", "vari", "tshape" }) if (m.type == t) return 8;      // play back up to a few bars
+    for (auto* t : { "chorus", "flanger", "phaser", "disp", "pitch" }) if (m.type == t) return 1; return 0;
+}
+
 void Rack::buildGraph (bool rendering)
 {
     const juce::ScopedLock ml (modelLock); if (! rendering) bindHostSlots(); const bool fast = wantsLive();
@@ -155,6 +163,8 @@ void Rack::buildGraph (bool rendering)
       if (far == 0) sideRing = nullptr; else if (sideRing == nullptr || sideRing->mask + 1 < far + kMaxBlock) sideRing = new SideRing (juce::nextPowerOfTwo (far + kMaxBlock)); g->side = sideRing; }
     if (const int m = fast ? (int) OutputGuard::off : protection(); m == OutputGuard::off) guard = nullptr; else if (guard == nullptr || guard->mode != m || ! juce::exactlyEqual (guard->sampleRate, sampleRate)) guard = new OutputGuard (m, sampleRate);
     g->guard = guard;
+    if (const int need = juce::nextPowerOfTwo (juce::jmax (8192, g->fullLatency() + kMaxBlock)); pastInput == nullptr || pastInput->mask + 1 < need) pastInput = new SideRing (need); g->past = pastInput;
+    { double tail = 0; for (auto* l : lanes) for (auto* m : l->modules) tail = juce::jmax (tail, tailOf (*m)); tailSec = tail; }
     for (auto* m : mods) { GraphMod gm; static_cast<GraphNode&> (gm) = makeNode (m); gm.m = m; g->mods.push_back (std::move (gm)); } orderMods (*g);
     // Host Param bindings. Pairs go last: if Sync changes in the same block it is applied first
     for (int pass = 0; pass < 2; ++pass) for (int s = 0; s < kNumHostSlots; ++s)
@@ -630,7 +640,7 @@ void Rack::setNonRealtime (bool b)
 void Rack::prepare (double sr)
 {
     {
-        const juce::ScopedLock ml (modelLock); sampleRate = sr; dcCoef = 1 - std::exp (-juce::MathConstants<float>::twoPi * 5.0f / (float) sr); clickDecay = std::exp (-1.0f / (0.0025f * (float) sr)); fadeStep = 1.0f / (0.008f * (float) sr); std::fill (histL.begin(), histL.end(), 0.0f); std::fill (histR.begin(), histR.end(), 0.0f); modeStep = 1.0f / (0.022f * (float) sr); cut = feed = 1; cutHold = 0; muted = false; modeFade = 1; modeHold = 0; modeOut = false; lastBands = 0; xover.reset(); shield.reset(); refShield.reset(); deltaFade = 0; match.prepare (sr); declick.reset(); audioGraph = nullptr; toldGraph = nullptr; delays.clear(); linXover = nullptr; guard = nullptr; modeDrain = 0; guardSwap = false; juce::zeromem (noteHeld, sizeof (noteHeld)); mc = {}; juce::zeromem (lastMods, sizeof (lastMods));
+        const juce::ScopedLock ml (modelLock); sampleRate = sr; dcCoef = 1 - std::exp (-juce::MathConstants<float>::twoPi * 5.0f / (float) sr); clickDecay = std::exp (-1.0f / (0.0025f * (float) sr)); fadeStep = 1.0f / (0.008f * (float) sr); std::fill (histL.begin(), histL.end(), 0.0f); std::fill (histR.begin(), histR.end(), 0.0f); modeStep = 1.0f / (0.022f * (float) sr); cut = feed = 1; cutHold = 0; muted = false; modeFade = 1; modeHold = 0; modeOut = false; lastBands = 0; xover.reset(); shield.reset(); refShield.reset(); deltaFade = 0; match.prepare (sr); declick.reset(); bypassed = 0; bypassHold = 0; pastInput = nullptr; audioGraph = nullptr; toldGraph = nullptr; delays.clear(); linXover = nullptr; guard = nullptr; modeDrain = 0; guardSwap = false; juce::zeromem (noteHeld, sizeof (noteHeld)); mc = {}; juce::zeromem (lastMods, sizeof (lastMods));
         for (auto* l : lanes) { l->gl.reset(); l->gr.reset(); l->mx.reset(); l->shield.reset(); l->active = l->pass = l->open = 1; l->snapParams = true; for (auto* m : l->modules) { if (auto* h = dynamic_cast<HostedModule*> (m)) h->setNonRealtime (nonRealtime); m->prepare (sr, kMaxBlock); m->dropConfig(); m->rested = false; m->warm = 0; m->declick.reset(); m->snapParams = true; } }
         for (auto& m : parked) { m.second->prepare (sr, kMaxBlock); m.second->dropConfig(); }
         for (auto* m : mods) { m->prepare (sr); m->snapParams = true; }
@@ -692,8 +702,38 @@ void Rack::process (float* l, float* r, int n, const float* sl, const float* sr,
         }
         if (audioGraph == nullptr) { lastProcess = juce::Time::getMillisecondCounter(); return; }
         if (const bool off = nonRealtime; toldGraph != audioGraph.get() || off != toldOffline) { toldGraph = audioGraph.get(); toldOffline = off; for (auto& gl : audioGraph->lanes) for (auto& gm : gl.modules) if (gm.hosted) gm.hosted->setNonRealtime (off); }
-        const int k = juce::jmin (kMaxBlock, n - o, modeOut ? juce::jmax (1, modeFade > 0 ? (int) std::ceil (modeFade / modeStep) : modeDrain) : kMaxBlock); processSegment (*audioGraph, l + o, r + o, k, sl ? sl + o : nullptr, sr ? sr + o : nullptr, midi, pos, hostOffset + o); o += k;
+        const int k = juce::jmin (kMaxBlock, n - o, modeOut ? juce::jmax (1, modeFade > 0 ? (int) std::ceil (modeFade / modeStep) : modeDrain) : kMaxBlock); audioGraph->past->push (l + o, r + o, k); processSegment (*audioGraph, l + o, r + o, k, sl ? sl + o : nullptr, sr ? sr + o : nullptr, midi, pos, hostOffset + o); if (leaving || bypassed > 0) crossToClean (l + o, r + o, k); o += k;
     }
+}
+
+// The fade between the effects and the clean sound around the host's bypass. After a bypass the lines of the path still hold old sound: the clean sound carries on until they are filled, then the effects come in.
+// Twice the latency, because a window (Poly Pitch, Spectral FX) looks as far back as it looks ahead and must not see the seam between old and new sound
+void Rack::crossToClean (float* l, float* r, int n)
+{
+    const int back = audioGraph->fullLatency(); if (bypassHold < 0) bypassHold = 2 * back + (int) (sampleRate * 0.010); audioGraph->past->read (dryL.data(), dryR.data(), n, back); dsp::Shield::clean (dryL.data(), dryR.data(), n);
+    for (int s = 0; s < n; ++s)
+    {
+        if (leaving) bypassed = juce::jmin (1.0f, bypassed + fadeStep); else if (bypassHold > 0) --bypassHold; else bypassed = juce::jmax (0.0f, bypassed - fadeStep);
+        const float w = dsp::fade (bypassed); l[s] += (dryL[(size_t) s] - l[s]) * w; r[s] += (dryR[(size_t) s] - r[s]) * w;
+    }
+}
+
+void Rack::processBypassed (float* l, float* r, int n, const float* sl, const float* sr, const juce::MidiBuffer& midi, const juce::AudioPlayHead::PositionInfo* pos, int hostOffset)
+{
+    if (bypassed < 1)
+    {
+        const int k = juce::jmin (n, juce::jmax (1, (int) std::ceil ((1 - bypassed) / fadeStep))); leaving = true; bypassHold = 0; process (l, r, k, sl, sr, midi, pos, hostOffset); leaving = false; l += k; r += k; n -= k;
+        if (n <= 0 || audioGraph == nullptr) return; bypassed = 1;
+    }
+    if (nonRealtime && liveBuilt) leaveLive();
+    {
+        // Nobody hears the path, so a new graph can take over at once
+        const juce::SpinLock::ScopedTryLockType tl (graphLock); if (tl.isLocked() && audioGraph != current) { take(); modeLat = current->latency; modeFade = 1; modeHold = modeDrain = 0; modeOut = false; declick.armed = true; }
+    }
+    if (audioGraph == nullptr) return; if (bypassHold >= 0) juce::zeromem (noteHeld, sizeof (noteHeld)); bypassHold = -1;      // notes released from now on are not seen
+    const int back = audioGraph->fullLatency(); inPeak.store (juce::jmax (inPeak.load() * 0.9f, peakOf (l, r, n)));
+    for (int o = 0; o < n;) { const int k = juce::jmin (kMaxBlock, n - o); auto& past = *audioGraph->past; past.push (l + o, r + o, k); past.read (l + o, r + o, k, back); dsp::Shield::clean (l + o, r + o, k); o += k; }
+    outPeak.store (juce::jmax (outPeak.load() * 0.9f, peakOf (l, r, n)));
 }
 
 void Rack::processSegment (Graph& g, float* l, float* r, int n, const float* sl, const float* sr, const juce::MidiBuffer& midi, const juce::AudioPlayHead::PositionInfo* pos, int hostOffset)
@@ -885,6 +925,14 @@ void Rack::processLane (Graph& g, GraphLane& gl, float* l, float* r, int n, bool
     L.peak.store (juce::jmax (L.peak.load() * 0.9f, pk));
 }
 
+// A hosted plugin that is busy (its settings are loading) cannot play this part. The clean sound takes its place out of the line that runs beside every module with latency, so the time stays right; the two steps are smoothed.
+// While the plugin plays, this only remembers the last two samples
+void Rack::keepTime (GraphModule& gm, float* a, float* b, int n, bool aligned)
+{
+    auto& h = *gm.hosted; if (h.skipped && aligned) { std::copy_n (mDryL.begin(), n, a); std::copy_n (mDryR.begin(), n, b); }
+    if (h.skipped != h.wasSkipped) { h.wasSkipped = h.skipped; h.declick.armed = true; } h.declick.process (a, b, n, clickDecay);
+}
+
 void Rack::processModule (Graph& g, GraphModule& gm, float* l, float* r, int n, ChunkInfo ci)
 {
     if (ci.sideL != nullptr && gm.sideAt > 0) { g.side->read (sideL.data(), sideR.data(), n, gm.sideAt); ci.sideL = sideL.data(); ci.sideR = sideR.data(); }
@@ -907,12 +955,12 @@ void Rack::processModule (Graph& g, GraphModule& gm, float* l, float* r, int n, 
         const bool plain = m.wetFade >= 1 && target >= 1 && mix0 >= 1 && mix1 >= 1;
         const bool smooth = gm.hosted == nullptr; auto run = [&] { m.process (a, b, len, ci); if (! smooth) return; m.declick.process (a, b, len, clickDecay); if (! m.softCeiling()) return; if (! m.addsDc()) { dsp::Shield::balanced (a, len, m.ceilDc[0], dcCoef, dsp::Shield::ceiling4); dsp::Shield::balanced (b, len, m.ceilDc[1], dcCoef, dsp::Shield::ceiling4); return; } for (int s = 0; s < len; ++s) { a[s] = dsp::Shield::ceiling4 (a[s]); b[s] = dsp::Shield::ceiling4 (b[s]); } };
         const bool hear = target > 0 && m.delta.load (std::memory_order_relaxed), diff = hear || m.deltaFade > 0;
-        if (plain && gm.dly == nullptr && ! diff) run();
+        if (plain && gm.dly == nullptr && ! diff) { run(); if (gm.hosted != nullptr) keepTime (gm, a, b, len, false); }
         else
         {
             std::copy (a, a + len, mDryL.begin()); std::copy (b, b + len, mDryR.begin()); if (gm.dly) gm.dly->d.process (mDryL.data(), mDryR.data(), len);
             if (diff) { if (m.deltaFade <= 0) m.clearReference(); std::copy_n (mDryL.begin(), len, refL.begin()); std::copy_n (mDryR.begin(), len, refR.begin()); m.reference (a, b, refL.data(), refR.data(), len, ci); }
-            run();
+            run(); if (gm.hosted != nullptr) keepTime (gm, a, b, len, true);
             if (! plain)
             {
                 for (int s = 0; s < len; ++s) { if (m.warm > 0 && target > 0.5f) --m.warm; else m.wetFade = juce::jlimit (0.0f, 1.0f, m.wetFade + (target > 0.5f ? fadeStep : -fadeStep)); const float w = dsp::fade (m.wetFade) * (mix0 + (mix1 - mix0) * (float) (s + 1) / (float) len); a[s] = mDryL[(size_t) s] + (a[s] - mDryL[(size_t) s]) * w; b[s] = mDryR[(size_t) s] + (b[s] - mDryR[(size_t) s]) * w; }
