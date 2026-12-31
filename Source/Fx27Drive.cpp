@@ -86,10 +86,10 @@ struct Stage
         const double first = flat ? curve (t, 0.5 * (m + x1)) : (am - a1) / d, second = flat ? curve (t, 0.5 * (x + m)) : (a - am) / d, y = 0.25 * h1 + 0.5 * first + 0.25 * second;
         x1 = x; a1 = a; h1 = second; return y1 = (1 + p) * y - p * y1;
     }
-    // The pole that makes the whole flat again at 18 kHz
+    // The pole that lifts the treble again around 18 kHz, or below half the sample rate where that is lower (22.05 kHz projects at 1x)
     static double lift (double sr)
     {
-        const double w = 2 * halfPi * 2 * 18000 / sr, k = std::sin (w / 4) / (w / 4) * std::pow (std::cos (w / 4), 2), a = 1 - k * k, b = k * k - std::cos (w); return (b - std::sqrt (b * b - a * a)) / a;
+        const double top = juce::jmin (18000.0, sr * 0.42), w = 4 * halfPi * top / sr, k = std::sin (w / 4) / (w / 4) * std::pow (std::cos (w / 4), 2), a = 1 - k * k, b = k * k - std::cos (w); return (b - std::sqrt (juce::jmax (0.0, b * b - a * a))) / a;
     }
 };
 
@@ -123,7 +123,11 @@ struct Tilt
 struct Drive : Fx
 {
     enum { type, drive, bias, stages, bits, rate, pre, post, tone, quality, out, mixp, autoG, extra };
-    struct Path { Stage st[2][3]; Core core[2]; OnePole loss[2]; float held[2] {}, hp = 1; };      // each quality path has its own state
+    struct Path      // each quality path has its own state
+    {
+        Stage st[2][3]; Core core[2]; OnePole loss[2]; float held[2] {}, hp = 1; int lastType = -1;
+        void enter (int t) { if (t == lastType) return; lastType = t; for (int c = 0; c < 2; ++c) { core[c] = {}; loss[c].reset(); } }      // Tape and Transformer start empty, not with what they held the last time
+    };
     OverPath over; Path path[3]; DelayComp dry; Tilt t0, t1; OnePole tn[2], dc[2]; Ramp drv, bi, outG, tw, agR; AutoGain ag; double lift[3] {};
     Drive()
     {
@@ -161,7 +165,7 @@ struct Drive : Fx
         const float gT = std::pow (10.0f, v (drive) / (float) S * 0.05f), bT = v (bias), lv = std::pow (2.0f, v (bits) - 1.0f);
         over.process (l, r, n, OverPath::choice (ch (quality), ci.offline), [&] (int q, float* a, float* b2, int N, int F)
         {
-            auto& p = path[q]; float* u[2] { a, b2 }; Ramp gr = drv, br = bi; gr.to (gT, N); br.to (bT, N); const float inc = juce::jmin (1.0f, v (rate) / (float) (sr * F));
+            auto& p = path[q]; p.enter (t); float* u[2] { a, b2 }; Ramp gr = drv, br = bi; gr.to (gT, N); br.to (bT, N); const float inc = juce::jmin (1.0f, v (rate) / (float) (sr * F));
             if (t == tape) for (auto& x : p.loss) x.setHz (15000.0f - 200.0f * v (drive), sr * F); if (t == transformer) for (auto& x : p.core) x.setHz (110, sr * F);
             float seen = 0; double rest = 0;      // rest: what the curve gives at Bias alone
             for (int i = 0; i < N; ++i)

@@ -26,6 +26,13 @@ float truePeak (const Sig& s, int from)
     static const auto table = [] { std::vector<std::array<double, 128>> t (16); for (int p = 0; p < 16; ++p) for (int j = 0; j < 128; ++j) { const double d = j - 63 - p / 16.0, w = 0.5 + 0.5 * std::cos (MathConstants<double>::pi * d / 64.5); t[(size_t) p][(size_t) j] = (std::abs (d) < 1.0e-9 ? 1.0 : std::sin (MathConstants<double>::pi * d) / (MathConstants<double>::pi * d)) * w; } return t; }();
     double top = 0; for (int i = from; i + 128 < s.size(); ++i) { if (jmax (std::abs (s.l[(size_t) i + 63]), std::abs (s.l[(size_t) i + 64])) < 0.5 * top) continue; for (auto& t : table) { double a = 0; for (int j = 0; j < 128; ++j) a += t[(size_t) j] * s.l[(size_t) (i + j)]; top = jmax (top, std::abs (a)); } } return (float) top;
 }
+// An effect alone, without the rack around it: neither the DC filter nor the guards of the rack can hide a mistake
+struct Bare
+{
+    Module::Ptr m; double sr; Bare (const char* type, double rate) : m (createInternalModule (type)), sr (rate) { m->prepare (sr, 512); }
+    void set (const char* id, float v) { auto* p = m->find (id); p->setValue (v); p->eff = p->base; }
+    Sig go (Sig s) { ChunkInfo ci; ci.sampleRate = sr; for (int i = 0; i + kChunk <= s.size(); i += kChunk) m->process (s.l.data() + i, s.r.data() + i, kChunk, ci); return s; }
+};
 double bestTime (const std::function<double()>& f, int times = 5) { double b = 1.0e9; for (int i = 0; i < times; ++i) b = jmin (b, f()); return b; }
 }
 
@@ -44,6 +51,19 @@ void drive27()
     }
     // The antiderivative must not cost treble: a quiet sound passes flat
     for (int os : { 1, 2 }) { Pair p ("dist", true); p.o.set ("type", 1); p.o.set ("drive", 0); p.o.set ("out", 0); p.o.set ("os", (float) os); const auto y = p.o.go (impulse (9600, 4800, 0.01f, 0.01f)); std::vector<float> h (y.l.begin() + 4600, y.l.begin() + 5600); const double ref = response (h, 1000, 48000, 0.01), a = dB (response (h, 10000, 48000, 0.01) / ref), b = dB (response (h, 18000, 48000, 0.01) / ref); say ("quiet sound at " + String (1 << os) + "x: 10 kHz " + db1 (a) + ", 18 kHz " + db1 (b)); check (std::abs (a) < 0.5 && std::abs (b) < 1.5, "Drive keeps the treble"); }
+    // Low sample rates: the pole that gives the treble back has to stay below half the sample rate
+    for (double rate : { 8000.0, 11025.0, 16000.0, 22050.0, 32000.0, 44100.0 })
+    {
+        bool ok = true; float low = 9; for (int os = 0; os < 3; ++os) for (int t = 0; t < 12; ++t) { Bare b ("dist", rate); b.set (t > 8 ? "type2" : "type", (float) (t > 8 ? t - 8 : t)); b.set ("os", (float) os); b.set ("stg", (float) (t % 3)); const auto y = b.go (noise (9600, 0.5f)); ok = ok && finite (y) && peak (y) < 4; low = jmin (low, rms (y, 4800, 9600)); }
+        Bare b ("dist", rate); b.set ("type", 1); b.set ("drive", 0); b.set ("out", 0); b.set ("os", 0); const auto y = b.go (impulse (9600, 4800, 0.01f, 0.01f)); const std::vector<float> h (y.l.begin() + 4600, y.l.begin() + 5600); const double top = jmin (18000.0, 0.4 * rate), g = dB (response (h, top, rate, 0.01) / response (h, rate / 48, rate, 0.01));
+        say ("Drive at " + String (rate, 0) + " Hz, every type at 1x, 2x and 4x: quietest " + db1 (dB (low)) + ", 1x at " + String (top, 0) + " Hz " + db1 (g)); check (ok && low > 0.01f, "Drive works at " + String (rate, 0) + " Hz"); check (g > -6 && g < 1.5, "Drive keeps the treble at " + String (rate, 0) + " Hz");
+    }
+    // Coming back to a type must not play what its filters held the last time
+    for (int t : { 7, 10 })
+    {
+        Bare b ("dist", 48000); auto pick = [&] (int x) { b.set ("type", (float) jmin (x, 8)); b.set ("type2", (float) jmax (0, x - 8)); }; b.set ("os", 0); pick (t); Sig dc (4800); for (auto& x : dc.l) x = 0.8f; dc.r = dc.l; b.go (dc); pick (1); b.go (Sig (96000)); pick (t);
+        const float left = peak (b.go (Sig (4800))); say (String (names[t]) + " again after a second of silence: " + db1 (dB (left))); check (left < 1.0e-5f, String (names[t]) + " starts empty");
+    }
     // Slope of Tube at zero: quiet sound must have almost no harmonics left
     double h2[2]; for (int e = 0; e < 2; ++e) { Pair p ("dist", e == 1); p.o.set ("drive", 0); const auto y = p.o.go (sine (500, 48000, 0.02f)); h2[e] = dB (mag (y, 1000, 9600) / mag (y, 500, 9600)); } say ("Tube, 2nd harmonic of a sine at -34 dB: " + db1 (h2[0]) + " > " + db1 (h2[1])); check (h2[1] < h2[0] - 6, "Tube has no kink at zero");
     // Characters of the new types
@@ -123,6 +143,13 @@ void filter27()
     }
     { Pair p ("ladder", true); p.o.set ("res", 1); p.o.set ("cut", 1000); auto in = impulse (144000, 100, 0.8f, 0.8f); const auto y = p.o.go (in); const auto s = spectrum (y, 144000 - 65536, 16); int k = 10; for (int i = 10; i < (int) s.size(); ++i) if (s[(size_t) i] > s[(size_t) k]) k = i; const double hz = k * 48000.0 / 65536, level = rms (y, 96000, 144000); say ("Ladder at Reso 100 %: sings at " + String (hz, 0) + " Hz (Cutoff 1000), level " + db1 (dB (level)) + ", 3rd harmonic " + db1 (dB (mag (y, 3 * hz, 96000) / mag (y, hz, 96000)))); check (level > 0.02 && std::abs (hz / 1000 - 1) < 0.06, "clean self-oscillation at the cutoff"); check (dB (mag (y, 3 * hz, 96000) / mag (y, hz, 96000)) < -25, "close to a sine"); }
     { bool ok = true; float top = 0; for (int t = 0; t < 4; ++t) for (float hz : { 20.0f, 300.0f, 5000.0f, 20000.0f }) for (float d : { 0.0f, 36.0f }) { Pair p ("ladder", true); p.o.set ("type", (float) t); p.o.set ("cut", hz); p.o.set ("res", 1); p.o.set ("drive", d); const auto y = p.o.go (noise (24000, 1.0f)); ok = ok && finite (y); top = jmax (top, peak (y)); } say ("Ladder extremes, highest peak " + String (top, 2)); check (ok && top < 4.1f, "stable everywhere"); }
+    // HP under high Drive: all four stages saturate, and what they hold back has to cancel all the same
+    for (float drive : { 0.0f, 24.0f, 36.0f }) for (float res : { 0.0f, 0.6f })
+    {
+        Bare b ("ladder", 48000); b.set ("type", 3); b.set ("cut", 1000); b.set ("res", res); b.set ("drive", drive); Sig dc (24000); for (auto& x : dc.l) x = 0.5f; dc.r = dc.l; const auto y = b.go (dc); const double rest = dB (rms (y, 19200, 24000) / 0.5);
+        Bare c ("ladder", 48000); c.set ("type", 3); c.set ("cut", 1000); c.set ("res", res); c.set ("drive", drive); const auto z = c.go (sine (20, 96000, 0.5f)); const double deep = dB (mag (z, 20, 48000) / 0.5);
+        say ("Ladder HP 1 kHz, Drive " + String (drive, 0) + " dB, Reso " + String (res * 100, 0) + " %: DC " + db1 (rest) + ", 20 Hz " + db1 (deep)); check (rest < -80, "HP stops DC"); check (deep < -40, "HP stops 20 Hz");
+    }
     { String row; for (int e = 0; e < 2; ++e) { Pair p ("ladder", e == 1); p.o.set ("res", 0.0f); p.o.set ("drive", 0); p.o.set ("cut", 1000); const auto y = p.o.go (impulse (9600, 4800, 0.01f, 0.01f)); const std::vector<float> h (y.l.begin() + 4780, y.l.end()); row << (e ? "   2.7: " : "2.6: ") << db1 (dB (response (h, 100, 48000, 0.01))) << " at 100 Hz, " << db1 (dB (response (h, 4000, 48000, 0.01))) << " at 4 kHz"; if (e) check (std::abs (dB (response (h, 100, 48000, 0.01))) < 0.5 && dB (response (h, 4000, 48000, 0.01)) < -44, "24 dB per octave"); } say ("Ladder, quiet: " + row); double h3[2]; for (int e = 0; e < 2; ++e) { Pair p ("ladder", e == 1); p.o.set ("res", 0.6f); p.o.set ("drive", 12); p.o.set ("cut", 800); const auto y = p.o.go (sine (400, 48000, 0.4f)); h3[e] = dB (mag (y, 1200, 9600) / mag (y, 400, 9600)); } say ("3rd harmonic below the cutoff at Reso 60 %, Drive 12 dB: " + db1 (h3[0]) + " > " + db1 (h3[1])); }
     { double t[2]; const auto in = testSignal (96000); for (int e = 0; e < 2; ++e) { Pair p ("ladder", e == 1); t[e] = bestTime ([&] { double s = 0; run (*p.o.p, in, { 256 }, false, &s); return s; }) / 2 * 100; } say ("Ladder CPU: " + String (t[0], 2) + " % > " + String (t[1], 2) + " % of a core"); timing (t[1] < 2, "Ladder stays light"); }
     check (allocs == 0, "no allocation on the audio thread");

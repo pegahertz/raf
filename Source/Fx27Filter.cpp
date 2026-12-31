@@ -9,7 +9,7 @@ namespace
 // tanh (x) is written as x * bend (x). With the bends of the last known voltages the loop is linear and solved exactly; a second pass repeats it with the voltages just found
 struct LadderCore
 {
-    float s[2][4] {}, y[2][5] {}, in[2] {};
+    float s[2][4] {}, y[2][5] {};
     void reset() { *this = LadderCore(); }
     static float bend (float x) { const float a = x * x; if (a > 20.0f) return 1 / std::abs (x); return ((a + 105) * a + 945) / ((15 * a + 420) * a + 945); }
     float tick (int c, float x, float g, float k, int type)
@@ -24,7 +24,8 @@ struct LadderCore
             if (pass == 0) { t0 = bend (u); t1 = bend (v1); t2 = bend (v2); t3 = bend (v3); t4 = bend (v4); }
         }
         z[0] = 2 * v1 - z[0]; z[1] = 2 * v2 - z[1]; z[2] = 2 * v3 - z[2]; z[3] = 2 * v4 - z[3]; o[1] = v1; o[2] = v2; o[3] = v3; o[4] = v4;
-        switch (type) { case 0: return v4; case 1: return v2; case 2: return 4 * (v2 - 2 * v3 + v4); default: return u * t0 - 4 * v1 + 6 * v2 - 4 * v3 + v4; }
+        // HP: every term as the currents see it, through its tanh. Then the five cancel exactly at 0 Hz, however hard the stages are driven
+        switch (type) { case 0: return v4; case 1: return v2; case 2: return 4 * (v2 - 2 * v3 + v4); default: return u * t0 - 4 * (v1 * t1) + 6 * (v2 * t2) - 4 * (v3 * t3) + v4 * t4; }
     }
 };
 

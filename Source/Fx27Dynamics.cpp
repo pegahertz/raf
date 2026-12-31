@@ -1,6 +1,11 @@
 #include "Fx27.h"
 #include "LiveTap.h"
-#include <emmintrin.h>
+#if defined (__SSE2__) || defined (_M_X64)
+ #define RAF_SSE2 1
+ #include <emmintrin.h>
+#else
+ #define RAF_SSE2 0
+#endif
 
 using namespace dsp;
 
@@ -16,9 +21,12 @@ struct PeakLine : LatentConfig
     float phase[3][taps] {}, hist[2][taps + kChunk] {}, last[2] {}; std::vector<float> box, qv; std::vector<juce::int64> qt; DelayComp dly; double sr, sum = 0; float fast = 1, slow = 1;
     int look, window, mask, at = 0, head = 0, tail = 0; juce::int64 t = 0;
 
+    static int lookFor (double rate) { return juce::jmax (8, juce::roundToInt (0.001 * rate)); }
+    static int latencyFor (double rate) { return taps / 2 + lookFor (rate) - 1 + edge; }
+
     explicit PeakLine (double rate) : sr (rate)
     {
-        look = juce::jmax (8, juce::roundToInt (0.001 * sr)); window = look + 2 * edge; mask = juce::nextPowerOfTwo (window + 2) - 1; latency = taps / 2 + look - 1 + edge; dly.setLength (latency);
+        look = lookFor (sr); window = look + 2 * edge; mask = juce::nextPowerOfTwo (window + 2) - 1; latency = latencyFor (sr); dly.setLength (latency);
         auto bessel = [] (double x) { double s = 1, q = 1; for (int i = 1; i < 40; ++i) { q *= (x / (2.0 * i)) * (x / (2.0 * i)); s += q; } return s; }; const double p = juce::MathConstants<double>::pi, beta = 3.6;
         for (int k = 0; k < 3; ++k) for (int j = 0; j < taps; ++j) { const double d = j - (taps / 2 - 1) - (k + 1) * 0.25, u = d / (taps / 2); phase[k][j] = (float) (std::sin (p * d) / (p * d) * bessel (beta * std::sqrt (juce::jmax (0.0, 1 - u * u))) / bessel (beta)); }
         box.resize ((size_t) look); qv.resize ((size_t) mask + 1); qt.resize ((size_t) mask + 1); clear();
@@ -44,12 +52,13 @@ struct PeakLine : LatentConfig
     void between (int k, const float* x, const float* mid, int n, float* p)
     {
         const int m = (n + 3) & ~3; float v[4][kChunk + 8] {}; for (int i = 0; i <= n; ++i) v[0][i + 1] = mid[i];
+       #if RAF_SSE2
         for (int i = 0; i < m; i += 4)
         {
             __m128 a = _mm_setzero_ps(), b = a, c = a; for (int j = 0; j < taps; ++j) { const __m128 s = _mm_loadu_ps (x + i + j); a = _mm_add_ps (a, _mm_mul_ps (s, _mm_set1_ps (phase[0][j]))); b = _mm_add_ps (b, _mm_mul_ps (s, _mm_set1_ps (phase[1][j]))); c = _mm_add_ps (c, _mm_mul_ps (s, _mm_set1_ps (phase[2][j]))); }
             _mm_storeu_ps (v[1] + i + 1, a); _mm_storeu_ps (v[2] + i + 1, b); _mm_storeu_ps (v[3] + i + 1, c);
         }
-        v[3][0] = last[k]; last[k] = v[3][n]; float top[kChunk + 8]; _mm_storeu_ps (top, _mm_setzero_ps());
+        v[3][0] = last[k]; last[k] = v[3][n]; float top[kChunk + 8];
         const __m128 sign = _mm_set1_ps (-0.0f), half = _mm_set1_ps (0.5f), least = _mm_set1_ps (1.0e-6f);
         auto arch = [&] (__m128 before, __m128 now, __m128 after)      // height of the parabola through three points
         {
@@ -61,6 +70,15 @@ struct PeakLine : LatentConfig
             const __m128 a = _mm_loadu_ps (v[0] + i), b = _mm_loadu_ps (v[1] + i), c = _mm_loadu_ps (v[2] + i), d = _mm_loadu_ps (v[3] + i), d0 = _mm_loadu_ps (v[3] + i - 1), a1 = _mm_loadu_ps (v[0] + i + 1);
             _mm_storeu_ps (top + i - 1, _mm_max_ps (_mm_max_ps (arch (d0, a, b), arch (a, b, c)), _mm_max_ps (arch (b, c, d), arch (c, d, a1))));
         }
+       #else      // the same one sample at a time, for processors without SSE2
+        for (int i = 0; i < m; ++i) for (int q = 0; q < 3; ++q) { float a = 0; for (int j = 0; j < taps; ++j) a += x[i + j] * phase[q][j]; v[q + 1][i + 1] = a; }
+        v[3][0] = last[k]; last[k] = v[3][n]; float top[kChunk + 8];
+        auto arch = [] (float before, float now, float after)
+        {
+            const float s = now < 0 ? -1.0f : 1.0f, a = now * s, b = before * s, c = after * s, bow = a - 0.5f * (b + c), tilt = 0.5f * (c - b); return a >= b && a >= c && bow > 1.0e-6f ? a + tilt * tilt / (4 * bow) : a;
+        };
+        for (int i = 1; i <= m; ++i) top[i - 1] = juce::jmax (arch (v[3][i - 1], v[0][i], v[1][i]), arch (v[0][i], v[1][i], v[2][i]), arch (v[1][i], v[2][i], v[3][i]), arch (v[2][i], v[3][i], v[0][i + 1]));
+       #endif
         for (int i = 0; i < n; ++i) p[i] = juce::jmax (p[i], top[i]);
     }
 
@@ -89,7 +107,7 @@ struct Limiter : Fx
     ModuleConfig::Ptr makeConfig (double rate) override { return new PeakLine (rate); }
     void adopt (ModuleConfig* c) override { auto* x = static_cast<PeakLine*> (c); if (x == line) return; line = x; clear(); }
     int  warmUp() const override { return line != nullptr ? line->latency : 0; }
-    void init() override { line = nullptr; late.setLength (PeakLine (sr).latency); }
+    void init() override { line = nullptr; late.setLength (PeakLine::latencyFor (sr)); }
     void clear() override { if (line != nullptr) line->clear(); in.reset(); dc[0].reset(); dc[1].reset(); }
 
     // Delta: the DC filter at the input is applied to the clean sound as well; only the reduction remains
