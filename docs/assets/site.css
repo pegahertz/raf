@@ -66,7 +66,7 @@ pre { margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--line); backg
 
 /* Navigation */
 .nav { position: sticky; top: 12px; z-index: 5; margin: 12px auto 0; max-width: 1240px; width: calc(100% - 48px); display: flex; align-items: center; gap: 4px 26px; padding: 10px 18px; }
-.nav.glass { background: rgba(252, 254, 246, .86); }
+.nav.glass { background: rgba(252, 254, 246, .93); }
 .nav .name { display: flex; align-items: center; gap: 10px; margin-right: auto; color: var(--ink); font-size: 21px; font-weight: 700; text-decoration: none; }
 .nav a:not(.name) { padding: 6px 0; color: var(--dim); font-size: 15px; text-decoration: none; }
 .nav a:not(.name):hover { color: var(--ink); box-shadow: 0 2px 0 var(--deep); }
