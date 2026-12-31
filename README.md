@@ -92,7 +92,7 @@ Projects saved before 2.7 open with the engines of their own version and sound t
 
 **Hosted plugins** are loaded only from the standard VST3 folders of your computer, `C:\Program Files\Common Files\VST3` and `%LOCALAPPDATA%\Programs\Common\VST3`. A patch from someone else cannot start a plugin from another folder or from the network. Up to 2.7.0 it could, so update before you open patches from others. Details and how to report a problem: [SECURITY.md](SECURITY.md).
 
-Latency is reported to FL Studio and compensated there. When the host bypasses Raf, the clean sound keeps that latency and stays in time. The reported value is the sum of all lanes, so changing the routing never moves the song; with latency in several parallel lanes it is higher than strictly needed.
+Latency is reported to FL Studio and compensated there. When the host bypasses Raf, the clean sound keeps that latency and stays in time. The on/off light of a mixer slot in FL is different: FL stops calling the plugin and drops its latency, so a rack with latency jumps in time when you switch it during playback. To compare without a jump, leave the slot on and turn Raf's Dry/Wet to 0. The reported value is the sum of all lanes, so changing the routing never moves the song; with latency in several parallel lanes it is higher than strictly needed.
 
 ## Build from source
 

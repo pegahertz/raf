@@ -1,6 +1,7 @@
 // 2.7.1: which VST3 files may be loaded, the host's own bypass, a hosted plugin that is busy, and the length of the tail
 #include "Bench.h"
 #include "HostedModule.h"
+#include "UiCommon.h"
 
 namespace
 {
@@ -136,6 +137,19 @@ void hostBusy()
     }
     auto off = [&] (int from, int to, float gain) { float d = 0; for (int i = from; i < to; ++i) d = jmax (d, std::abs (y.l[(size_t) i] - gain * in.l[(size_t) (i - 500)])); return d; };
     const float normal = off (10 * 256, 50 * 256, 2), busy = off (51 * 256 + 128, 52 * 256, 1), base = kink (in, 2, in.size()); say ("busy hosted plugin: clean sound in place, off by " + String (busy, 5) + "; kink " + String (kink (y, 50 * 256 - 8, 52 * 256) / base, 1) + "x, one resting block " + String (kink (y, 70 * 256 - 8, 71 * 256) / base, 1) + "x of the sine"); check (normal < 0.012f, "the plugin plays " + String (normal)); check (busy < 0.02f, "the clean sound comes as late as the plugin " + String (busy)); check (kink (y, 50 * 256 - 8, 51 * 256 + 200) < 25 * base, "the step is smoothed"); check (allocs == 0, "no allocation on the audio thread"); h = nullptr;
+}
+
+//============================================================================== the + FX list: the lit row is the one under the mouse, also while the wheel turns
+void listHover()
+{
+    EffectBrowser b ([] (auto&) {}, [] {}); RafLook look; b.setLookAndFeel (&look); b.setAlwaysOnTop (true); b.addToDesktop (0); b.setTopLeftPosition (200, 200); b.setVisible (true); ListBox* list = nullptr; for (auto* c : b.getChildren()) if (auto* x = dynamic_cast<ListBox*> (c)) list = x; auto* peer = b.getPeer(); check (list != nullptr && peer != nullptr, "list is open"); if (list == nullptr || peer == nullptr) return;
+    const auto mouse = MouseInputSource::InputSourceType::mouse; int64 time = Time::currentTimeMillis(); auto spot = [&] (int x, int y) { return b.getLocalPoint (list, Point<int> (x, y)).toFloat(); }; auto move = [&] (int x, int y) { peer->handleMouseEvent (mouse, spot (x, y), ModifierKeys(), 0, 0, time += 20); };
+    auto wheel = [&] (int x, int y, float d) { MouseWheelDetails w {}; w.deltaY = d; peer->handleMouseWheel (mouse, spot (x, y), time += 20, w); };
+    auto lit = [&] { const auto im = b.createComponentSnapshot (b.getLocalBounds()); std::vector<int> r; const int first = list->getRowContainingPosition (20, 0); for (int row = first; row < first + 20; ++row) { const auto at = list->getRowPosition (row, true); const int y = at.getY() + 4; if (y < 0 || y >= list->getHeight()) continue; const auto p = b.getLocalPoint (list, Point<int> (12, y)); if (im.getPixelAt (p.x, p.y) == col::cardHi) r.push_back (row); } return r; };
+    int seen = 0; auto right = [&] (int x, int y, const String& what) { const int row = list->getRowContainingPosition (x, y); const auto l = lit(); const bool ok = l.empty() || (l.size() == 1 && l[0] == row); check (ok, what + ": row " + String (row) + " under the mouse, lit " + (l.empty() ? String ("none") : String (l[0]))); if (! l.empty()) ++seen; };
+    for (int y = 12; y < 300; y += 24) { move (80, y); right (80, y, "move"); } check (seen >= 8, "rows light up when the mouse moves: " + String (seen)); seen = 0; const int before = list->getRowContainingPosition (80, 150);
+    for (int i = 0; i < 30; ++i) { wheel (80, 150, -0.15f); right (80, 150, "wheel down " + String (i)); } check (list->getRowContainingPosition (80, 150) > before + 10, "the wheel scrolls"); check (seen >= 20, "a row stays lit while scrolling: " + String (seen)); for (int i = 0; i < 8; ++i) { wheel (80, 150, 0.15f); right (80, 150, "wheel up " + String (i)); }
+    peer->handleMouseEvent (mouse, { 100.0f, 8.0f }, ModifierKeys(), 0, 0, time += 20); check (lit().empty(), "nothing is lit once the mouse has left the list"); b.removeFromDesktop(); b.setLookAndFeel (nullptr);
 }
 
 //============================================================================== tail

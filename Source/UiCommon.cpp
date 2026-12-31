@@ -345,7 +345,7 @@ EffectBrowser::EffectBrowser (std::function<void (const Item&)> p, std::function
 {
     addAndMakeVisible (search); addAndMakeVisible (list); addAndMakeVisible (file); addAndMakeVisible (refresh); search.setFont (uiFont (14)); search.setTextToShowWhenEmpty ("Search effects, plugins or vendors", col::dim); search.onTextChange = [this] { filter(); };
     search.onReturnKey = [this] { for (int i = 0; i < (int) shown.size(); ++i) if (! shown[(size_t) i].header) { pick (i); return; } }; search.onEscapeKey = [this] { if (auto* c = findParentComponentOfClass<CallOutBox>()) c->dismiss(); };
-    list.setModel (this); list.setRowHeight (24); file.setButtonText ("Choose VST3 file..."); refresh.setButtonText ("Rescan"); file.onClick = [this] { auto cb = onFile; if (auto* c = findParentComponentOfClass<CallOutBox>()) c->dismiss(); if (cb) cb(); };
+    list.setModel (this); list.addMouseListener (this, true); list.setRowHeight (24); file.setButtonText ("Choose VST3 file..."); refresh.setButtonText ("Rescan"); file.onClick = [this] { auto cb = onFile; if (auto* c = findParentComponentOfClass<CallOutBox>()) c->dismiss(); if (cb) cb(); };
     refresh.onClick = [this] { SharedResourcePointer<PluginHost>()->refresh(); build(); filter(); }; build(); filter(); setSize (300, 460);
 }
 void EffectBrowser::parentHierarchyChanged() { if (isShowing()) search.grabKeyboardFocus(); }
@@ -358,12 +358,18 @@ void EffectBrowser::filter()
 {
     shown.clear(); const auto words = StringArray::fromTokens (search.getText().toLowerCase(), " ", ""); const Item* head = nullptr; bool pushed = false;
     for (auto& i : all) { if (i.header) { head = &i; pushed = false; continue; } const auto hay = (i.text + " " + (head ? head->text : String())).toLowerCase(); bool ok = true; for (auto& w : words) ok = ok && hay.contains (w); if (! ok) continue; if (! pushed && head) { shown.push_back (*head); pushed = true; } shown.push_back (i); }
-    list.updateContent(); list.repaint(); if (! shown.empty()) list.scrollToEnsureRowIsOnscreen (0);
+    list.updateContent(); list.repaint(); if (! shown.empty()) list.scrollToEnsureRowIsOnscreen (0); track();
+}
+void EffectBrowser::point (const MouseEvent& e) { mouseAt = e.getEventRelativeTo (&list).getPosition(); track(); }
+void EffectBrowser::track()
+{
+    const int row = list.getLocalBounds().contains (mouseAt) && mouseAt.x < list.getVisibleContentWidth() ? list.getRowContainingPosition (mouseAt.x, mouseAt.y) : -1;
+    if (row != hot) { const int old = std::exchange (hot, row); list.repaintRow (old); list.repaintRow (hot); }
 }
 void EffectBrowser::pick (int row) { if (! isPositiveAndBelow (row, (int) shown.size()) || shown[(size_t) row].header) return; const Item it = shown[(size_t) row]; auto cb = onPick; if (auto* c = findParentComponentOfClass<CallOutBox>()) c->dismiss(); MessageManager::callAsync ([cb, it] { cb (it); }); }
 void EffectBrowser::paintListBoxItem (int row, Graphics& g, int w, int h, bool)
 {
-    if (! isPositiveAndBelow (row, (int) shown.size())) return; auto& i = shown[(size_t) row]; const bool over = ! i.header && list.getRowContainingPosition (list.getMouseXYRelative().x, list.getMouseXYRelative().y) == row;
+    if (! isPositiveAndBelow (row, (int) shown.size())) return; auto& i = shown[(size_t) row]; const bool over = ! i.header && row == hot;
     if (i.header) { g.setColour (i.colour); g.setFont (uiFont (12, true)); g.drawText (i.text, 8, 3, w - 12, h - 3, Justification::centredLeft); return; }
     if (over) { g.setColour (col::cardHi); g.fillRoundedRectangle (4, 1, (float) w - 8, (float) h - 2, 4); } g.setColour (i.blocked ? col::warn : col::text); g.setFont (uiFont (14)); g.drawText (i.blocked ? i.text + "  (crashed last time)" : i.text, 18, 0, w - 24, h, Justification::centredLeft);
 }

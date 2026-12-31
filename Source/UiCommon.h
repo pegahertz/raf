@@ -145,7 +145,10 @@ public:
     juce::Component::SafePointer<juce::Component> root;      // Raf's UI: shortcuts return to it when the list closes
     void resized() override; void paint (juce::Graphics&) override;
     void parentHierarchyChanged() override;
+    void mouseMove (const juce::MouseEvent& e) override { point (e); } void mouseEnter (const juce::MouseEvent& e) override { point (e); } void mouseExit (const juce::MouseEvent& e) override { point (e); } void mouseDrag (const juce::MouseEvent& e) override { point (e); }
 private:
+    // The row under the mouse. The wheel moves the rows while the mouse stands still, so it is worked out again after every scroll
+    juce::Point<int> mouseAt { -1, -1 }; int hot = -1; void point (const juce::MouseEvent&); void track(); void listWasScrolled() override { track(); }
     int getNumRows() override { return (int) shown.size(); }
     void paintListBoxItem (int, juce::Graphics&, int, int, bool) override;
     void listBoxItemClicked (int row, const juce::MouseEvent&) override { pick (row); }

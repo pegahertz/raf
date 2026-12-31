@@ -20,7 +20,7 @@ $parallel = @("stress 0/4", "stress 1/4", "stress 2/4", "stress 3/4", "quality",
 $timed = @("host", "proeq", "eqduck", "ottsmooth", "linsplit", "guard", "pitch", "compmodes", "scalelock", "erosion", "ott", "ottonset", "match", "fixes27", "drive27", "limit27", "reverb27", "filter27", "motion27")
 # Need a desktop: pictures can be drawn side by side; mouse, focus and window tests cannot
 $pictures = @("ui", "phase2shots", "phase3shots", "round1shots", "round2shots", "round3shots") | ForEach-Object { "$_ `"$Out\ui`"" }
-$desktop = @("mouse", "msegui", "phase2ui", "phase3ui", "round1ui", "round2ui", "round3ui", "flkeys", "valueui `"$Out\ui`"", "hostmenu", "automationvst `"$vst`"", "valuevst `"$vst`"")
+$desktop = @("listhover", "mouse", "msegui", "phase2ui", "phase3ui", "round1ui", "round2ui", "round3ui", "flkeys", "valueui `"$Out\ui`"", "hostmenu", "automationvst `"$vst`"", "valuevst `"$vst`"")
 
 $Hosted = @($Hosted | ForEach-Object { $_ -split ',' } | Where-Object { $_ }); $Extra = @($Extra | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $side = @(); $alone = @()

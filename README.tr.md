@@ -92,7 +92,7 @@ Patch ya da indirdiğin bir paketi eklemek için patch adına (**Patch Browser**
 
 **Yüklenen plugin'ler** yalnızca bilgisayarındaki standart VST3 klasörlerinden açılır: `C:\Program Files\Common Files\VST3` ve `%LOCALAPPDATA%\Programs\Common\VST3`. Başkasından gelen bir patch, başka bir klasörden ya da ağdan plugin başlatamaz. 2.7.0'a kadar başlatabiliyordu; başkalarının patch'lerini açmadan önce güncelle. Ayrıntılar ve sorun bildirme yolu: [SECURITY.md](SECURITY.md) (İngilizce).
 
-Gecikme FL Studio'ya bildirilir ve orada telafi edilir. Host, Raf'ı bypass ettiğinde temiz ses aynı gecikmeyle çıkar ve zamanında kalır. Bildirilen değer bütün lane'lerin toplamıdır; yönlendirmeyi değiştirmek bu yüzden şarkıyı kaydırmaz. Birden çok paralel lane'de gecikme varsa değer gerekenden yüksek olur.
+Gecikme FL Studio'ya bildirilir ve orada telafi edilir. Host, Raf'ı bypass ettiğinde temiz ses aynı gecikmeyle çıkar ve zamanında kalır. FL mikserindeki slot ışığı farklıdır: FL plugin'i hiç çağırmaz ve gecikmesini de bırakır. Bu yüzden gecikmeli bir rack, çalarken açılıp kapatılınca zamanda sıçrar. Sıçrama olmadan karşılaştırmak için slotu açık bırakıp Raf'ın Dry/Wet'ini 0'a çek. Bildirilen değer bütün lane'lerin toplamıdır; yönlendirmeyi değiştirmek bu yüzden şarkıyı kaydırmaz. Birden çok paralel lane'de gecikme varsa değer gerekenden yüksek olur.
 
 ## Kaynaktan derleme
 
